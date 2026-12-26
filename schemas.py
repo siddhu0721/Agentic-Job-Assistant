@@ -95,3 +95,56 @@ class JobDescription(BaseModel):
                 )
 
         return self
+
+class Education(BaseModel):
+
+    degree: Optional[str] = None
+    branch: Optional[str] = None
+    graduation_year: Optional[int] = None
+
+
+class WorkExperience(BaseModel):
+
+    role: Optional[str] = None
+
+    employment_type: Optional[
+        Literal["Full-time", "Internship", "Part-time", "Contract"]
+    ] = None
+
+    duration_months: Optional[int] = Field(
+        default=None,
+        ge=0
+    )
+
+    technologies: list[str] = Field(default_factory=list)
+
+    responsibilities: list[str] = Field(default_factory=list)
+
+
+class Project(BaseModel):
+
+    name: Optional[str] = None
+
+    description: Optional[str] = None
+
+    technologies: list[str] = Field(default_factory=list)
+
+
+class CandidateProfile(BaseModel):
+
+    education: list[Education] = Field(default_factory=list)
+
+    skills: list[str] = Field(default_factory=list)
+
+    experience: list[WorkExperience] = Field(default_factory=list)
+
+    projects: list[Project] = Field(default_factory=list)
+
+    professional_experience_years: Optional[float] = Field(
+        default=None,
+        ge=0
+    )
+
+    courses: list[str] = Field(default_factory=list)
+
+    certifications: list[str] = Field(default_factory=list)
