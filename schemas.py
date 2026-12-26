@@ -148,3 +148,92 @@ class CandidateProfile(BaseModel):
     courses: list[str] = Field(default_factory=list)
 
     certifications: list[str] = Field(default_factory=list)
+
+
+class EligibilityCheck(BaseModel):
+
+    criterion: str
+
+    status: Literal[
+        "Met",
+        "Not met",
+        "Unknown",
+        "Not specified"
+    ]
+
+    reason: str
+
+
+class MatchResult(BaseModel):
+
+    matched_required_skills: list[str] = Field(default_factory=list)
+
+    missing_required_skills: list[str] = Field(default_factory=list)
+
+    matched_preferred_skills: list[str] = Field(default_factory=list)
+
+    missing_preferred_skills: list[str] = Field(default_factory=list)
+
+    required_skill_score: Optional[float] = Field(
+        default=None, ge=0, le=100
+    )
+
+    preferred_skill_score: Optional[float] = Field(
+        default=None, ge=0, le=100
+    )
+
+    eligibility_checks: list[EligibilityCheck] = Field(
+        default_factory=list
+    )
+
+    eligibility_status: Literal[
+        "Meets checked requirements",
+        "Does not meet requirements",
+        "Needs review",
+        "No explicit restrictions"
+    ]
+
+
+class SemanticMatch(BaseModel):
+
+    required_skill: str
+
+    related_skill: str
+
+    similarity: float = Field(ge=-1, le=1)
+
+
+class MatchAdvice(BaseModel):
+
+    summary: str
+
+    transferable_skills: list[str] = Field(default_factory=list)
+
+    learning_priorities: list[str] = Field(default_factory=list)
+
+    suggested_resume_improvements: list[str] = Field(
+        default_factory=list
+    )
+
+    uncertainties: list[str] = Field(default_factory=list)
+
+
+class HybridMatchResult(BaseModel):
+
+    exact_match: MatchResult
+
+    semantic_matches: list[SemanticMatch] = Field(
+        default_factory=list
+    )
+
+    advice: Optional[MatchAdvice] = None
+
+
+class ApplicationAnalysis(BaseModel):
+
+    job: JobDescription
+
+    result: HybridMatchResult
+
+    analysis_mode: Literal["Basic", "Hybrid"]
+
