@@ -1,7 +1,6 @@
 
-from pydantic import BaseModel, Field
-from typing import Literal, Optional
-
+from pydantic import BaseModel, Field, field_validator, model_validator
+from typing import Literal, Optional, Self
 
 class JobDescription(BaseModel):
 
@@ -30,7 +29,7 @@ class JobDescription(BaseModel):
     min_experience: Optional[float] = Field(
         default=None,
         ge=0,
-        description="Minimum required experience in years"
+        description="Minimum mandatory professional experience in years, excluding preferred experience"
     )
 
     max_experience: Optional[float] = Field(
@@ -59,3 +58,40 @@ class JobDescription(BaseModel):
     application_deadline: Optional[str] = None
 
     application_link: Optional[str] = None
+
+    @field_validator("required_skills", "preferred_skills")
+
+    @classmethod
+    def clean_skills(cls, skills: list[str]) -> list[str]:
+
+        seen = set()
+        result = []
+
+        for skill in skills:
+            skill = skill.strip()
+
+            if skill and skill.casefold() not in seen:
+                seen.add(skill.casefold())
+                result.append(skill)
+
+        return result
+
+    @model_validator(mode="after")
+    def validate_experience(self)->Self:
+
+        mn = self.min_experience
+        mx = self.max_experience
+
+        if mn is not None and mx is not None:
+            if mn > mx:
+                raise ValueError(
+                    "Minimum experience cannot exceed maximum experience"
+                )
+
+        if mn is not None and mn > 0:
+            if self.fresher_eligible is True:
+                raise ValueError(
+                    "Freshers cannot be eligible when prior experience is mandatory"
+                )
+
+        return self
