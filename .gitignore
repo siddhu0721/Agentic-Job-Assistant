@@ -11,3 +11,8 @@ __pycache__/
 *.pyc
 
 *.pdf
+
+data/
+
+.pytest_tmp/
+.pytest_cache/

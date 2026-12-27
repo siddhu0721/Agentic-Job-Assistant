@@ -237,3 +237,30 @@ class ApplicationAnalysis(BaseModel):
 
     analysis_mode: Literal["Basic", "Hybrid"]
 
+
+ApplicationStatus = Literal[
+    "Interested",
+    "Applied",
+    "Interviewing",
+    "Offer",
+    "Rejected",
+    "Withdrawn"
+]
+
+
+class ApplicationRecord(BaseModel):
+
+    id: int
+
+    company: str
+
+    role: str
+
+    application_link: Optional[str] = None
+
+    status: ApplicationStatus
+
+    created_at: str
+
+    updated_at: str
+
