@@ -2,6 +2,11 @@
 from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Literal, Optional, Self
 
+from datetime import datetime
+from typing import Literal
+from pydantic import BaseModel, HttpUrl, Field
+
+
 class JobDescription(BaseModel):
 
     company: Optional[str] = Field(
@@ -263,4 +268,233 @@ class ApplicationRecord(BaseModel):
     created_at: str
 
     updated_at: str
+
+class DiscoveredJob(BaseModel):
+    source: Literal["greenhouse", "lever"]
+    board_token: str
+    source_job_id: str
+
+    company: str
+    title: str
+    location: str | None = None
+    description: str
+    application_link: HttpUrl
+
+    updated_at: datetime | None = None
+    source_employment_type: Literal[
+        "Full-time",
+        "Internship",
+        "Part-time",
+        "Contract"
+    ] | None = None
+
+    source_work_mode: Literal[
+        "Remote",
+        "Onsite",
+        "Hybrid"
+    ] | None = None
+
+    verified_at: datetime | None = None
+
+    source_application_deadline: datetime | None = None
+
+
+class DiscoveryResult(BaseModel):
+
+    jobs: list[DiscoveredJob] = Field(
+        default_factory=list
+    )
+
+    successful_sources: dict[str, int] = Field(
+        default_factory=dict
+    )
+
+    failed_sources: dict[str, str] = Field(
+        default_factory=dict
+    )
+
+class JobSearchCriteria(BaseModel):
+
+    role_keywords: list[str] = Field(
+        default_factory=list
+    )
+
+    excluded_title_keywords: list[str] = Field(
+        default_factory=list
+    )
+
+    preferred_locations: list[str] = Field(
+        default_factory=list
+    )
+
+
+class RejectedJob(BaseModel):
+    job: DiscoveredJob
+    reason: str
+
+
+class FilterResult(BaseModel):
+
+    jobs: list[DiscoveredJob] = Field(
+        default_factory=list
+    )
+
+    rejected: list[RejectedJob] = Field(
+        default_factory=list
+    )
+
+    duplicate_count: int = 0
+
+class DiscoveredJobAnalysis(BaseModel):
+    source_job: DiscoveredJob
+    analysis: ApplicationAnalysis
+
+
+class JobAnalysisIssue(BaseModel):
+    job: DiscoveredJob
+    reason: str
+
+
+class BatchAnalysisResult(BaseModel):
+
+    analyzed: list[DiscoveredJobAnalysis] = Field(
+        default_factory=list
+    )
+
+    failed: list[JobAnalysisIssue] = Field(
+        default_factory=list
+    )
+
+    skipped: list[JobAnalysisIssue] = Field(
+        default_factory=list
+    )
+
+    deferred: list[DiscoveredJob] = Field(
+        default_factory=list
+    )
+
+    attempted_count: int = 0
+    cache_hits: int = 0
+    fresh_extractions: int = 0
+
+class InventoryReport(BaseModel):
+
+    new_jobs: list[DiscoveredJob] = Field(
+        default_factory=list
+    )
+
+    changed_jobs: list[DiscoveredJob] = Field(
+        default_factory=list
+    )
+
+    reappeared_jobs: list[DiscoveredJob] = Field(
+        default_factory=list
+    )
+
+    unchanged_count: int = 0
+    marked_missing_count: int = 0
+    marked_unavailable_count: int = 0
+
+class JobSearchResult(BaseModel):
+    discovery: DiscoveryResult
+    filtering: FilterResult
+    analysis: BatchAnalysisResult
+    inventory: InventoryReport | None = None
+
+class RankedJob(BaseModel):
+
+    item: DiscoveredJobAnalysis
+
+    eligibility_group: Literal[
+        "eligible",
+        "needs_review",
+        "ineligible"
+    ]
+
+    required_coverage: float | None
+    preferred_coverage: float | None
+    relevance_score: float | None
+
+    preferred_location: bool
+
+class WebJobLead(BaseModel):
+
+    source: Literal["tavily"] = "tavily"
+
+    title: str
+    url: HttpUrl
+    snippet: str
+
+    search_score: float | None = None
+
+    provider: Literal["greenhouse", "lever"] | None = None
+
+    board_token: str | None = None
+    posting_id: str | None = None
+
+    verification_status: Literal[
+        "unverified"
+    ] = "unverified"
+
+class VerificationIssue(BaseModel):
+
+    lead: WebJobLead
+    reason: str
+
+
+class VerificationResult(BaseModel):
+
+    jobs: list[DiscoveredJob] = Field(
+        default_factory=list
+    )
+
+    unavailable: list[WebJobLead] = Field(
+        default_factory=list
+    )
+
+    unsupported: list[WebJobLead] = Field(
+        default_factory=list
+    )
+
+    failed: list[VerificationIssue] = Field(
+        default_factory=list
+    )
+
+class InventoryRecord(BaseModel):
+
+    job: DiscoveredJob
+
+    status: Literal[
+        "observed",
+        "missing",
+        "unavailable"
+    ]
+
+    first_seen_at: datetime
+    last_seen_at: datetime
+    last_changed_at: datetime
+
+class JobWatch(BaseModel):
+
+    watch_id: str
+    profile_path: str
+
+    criteria: JobSearchCriteria
+
+    employment_types: list[str] = Field(
+        default_factory=list
+    )
+
+    work_modes: list[str] = Field(
+        default_factory=list
+    )
+
+    min_relevance: float = Field(
+        default=60,
+        ge=0,
+        le=100
+    )
+
+    include_needs_review: bool = True
+
 

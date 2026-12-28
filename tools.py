@@ -12,6 +12,11 @@ from database import (
 
 from schemas import ApplicationStatus
 
+from discovery_tool import create_discovery_tool
+import os
+
+from web_search_tool import search_web_job_leads
+
 
 def create_tools(db_path=DB_PATH, profile_path=None):
 
@@ -155,5 +160,9 @@ def create_tools(db_path=DB_PATH, profile_path=None):
 
     if profile_path is not None:
         tools.append(match_job)
+        tools.append(create_discovery_tool(profile_path))
+
+    if os.getenv("TAVILY_API_KEY"):
+        tools.append(search_web_job_leads)
 
     return tools

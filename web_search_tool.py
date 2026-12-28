@@ -1,0 +1,39 @@
+from langchain_core.tools import tool
+
+from web_discovery import search_web_leads
+
+
+@tool
+def search_web_job_leads(
+    query: str,
+    max_results: int = 10,
+    ats_only: bool = False
+) -> dict:
+    """
+    Search the web for potential job opportunities beyond
+    the configured company job boards.
+
+    Use public job titles, skills, employment preferences
+    and locations in the search query.
+
+    Set ats_only to true when searching supported Greenhouse
+    and Lever job pages.
+
+    Results are unverified job leads, not confirmed vacancies.
+    Do not use them to claim that a position is still open.
+    """
+
+    leads = search_web_leads(
+        query=query,
+        max_results=max_results,
+        ats_only=ats_only
+    )
+
+    return {
+        "query": query,
+        "count": len(leads),
+        "leads": [
+            lead.model_dump(mode="json")
+            for lead in leads
+        ]
+    }

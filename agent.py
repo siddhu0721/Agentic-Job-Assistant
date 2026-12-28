@@ -11,16 +11,19 @@ from langchain_core.messages import (
 from prompts import AGENT_SYSTEM_PROMPT
 
 
-WRITE_TOOLS = {
-    "track_job",
-    "update_job_status"
-}
-
 READ_TOOLS = {
     "get_job",
     "list_jobs",
     "analyze_job_description",
-    "match_job"
+    "match_job",
+    "search_job_opportunities",
+    "search_web_job_leads"
+}
+
+
+WRITE_TOOLS = {
+    "track_job",
+    "update_job_status"
 }
 
 

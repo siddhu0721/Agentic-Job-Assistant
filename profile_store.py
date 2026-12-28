@@ -28,8 +28,8 @@ def load_profile(path: str) -> CandidateProfile:
 from resume_parser import extract_pdf_text, parse_resume
 from profile_store import save_profile
 
-text = extract_pdf_text("Anonymized_Resume.pdf")
+text = extract_pdf_text("data/Anonymized_Resume.pdf")
 
 profile = parse_resume(text)
 
-save_profile(profile, "data/profile.json")
+save_profile(profile, "data/demo_profile.json")
