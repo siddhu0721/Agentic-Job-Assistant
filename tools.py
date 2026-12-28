@@ -1,13 +1,13 @@
-from langchain_core.tools import tool
-from typing import Literal
+from typing import Annotated, Literal
+
+from langchain_core.tools import tool, InjectedToolArg
 
 from database import (
     DB_PATH,
     init_db,
-    add_application,
+    execute_write_once,
     get_application,
-    list_applications,
-    update_application_status
+    list_applications
 )
 
 from schemas import ApplicationStatus
@@ -22,30 +22,25 @@ def create_tools(db_path=DB_PATH, profile_path=None):
         company: str,
         role: str,
         application_link: str | None = None,
-        status: ApplicationStatus = "Interested"
+        status: ApplicationStatus = "Interested",
+        operation_id: Annotated[
+            str | None, InjectedToolArg
+        ] = None
     ) -> dict:
 
-        """
-        Save a job opening in the local application tracker.
-        Use Interested unless the user explicitly specifies another status.
-        This does not submit an actual job application.
-        """
+        """Save a job opening to the local application tracker."""
 
-        app_id = add_application(
-            company=company,
-            role=role,
-            application_link=application_link,
-            status=status,
+        return execute_write_once(
+            action="track_job",
+            args={
+                "company": company,
+                "role": role,
+                "application_link": application_link,
+                "status": status
+            },
+            operation_id=operation_id,
             db_path=db_path
         )
-
-        record = get_application(
-            app_id,
-            db_path=db_path
-        )
-
-        return record.model_dump(mode="json")
-
 
     @tool
     def get_job(application_id: int) -> dict:
@@ -84,21 +79,23 @@ def create_tools(db_path=DB_PATH, profile_path=None):
     @tool
     def update_job_status(
         application_id: int,
-        status: ApplicationStatus
+        status: ApplicationStatus,
+        operation_id: Annotated[
+            str | None, InjectedToolArg
+        ] = None
     ) -> dict:
 
-        """
-        Update the status of an existing tracked application.
-        Requires its unique application ID.
-        """
+        """Update the status of a tracked job application."""
 
-        record = update_application_status(
-            application_id=application_id,
-            status=status,
+        return execute_write_once(
+            action="update_job_status",
+            args={
+                "application_id": application_id,
+                "status": status
+            },
+            operation_id=operation_id,
             db_path=db_path
         )
-
-        return record.model_dump(mode="json")
 
     @tool
     def analyze_job_description(jd: str) -> dict:

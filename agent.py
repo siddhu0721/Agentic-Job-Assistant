@@ -27,11 +27,14 @@ READ_TOOLS = {
 def execute_tool_call(
     call,
     tool_map,
-    approve_write=None
+    approve_write=None,
+    operation_id=None
 ):
 
     name = call["name"]
-    args = call["args"]
+    args = dict(call["args"])
+
+    args.pop("operation_id", None)
 
     try:
 
@@ -42,6 +45,7 @@ def execute_tool_call(
             raise ValueError("Tool is not permitted")
 
         if name in WRITE_TOOLS:
+            args["operation_id"] = operation_id
 
             if approve_write is None or not approve_write(call):
 
@@ -142,7 +146,8 @@ def run_agent(
             tool_result = execute_tool_call(
                 call,
                 tool_map,
-                approve_write
+                approve_write,
+                operation_id=call["id"]
             )
 
             messages.append(tool_result)
