@@ -21,12 +21,8 @@ from api.schemas import (
 )
 
 from filelock import Timeout
-import sqlite3
 
-from contextlib import closing
 from uuid import UUID
-
-from langgraph.checkpoint.sqlite import SqliteSaver
 
 from api.agent_service import AgentService
 
@@ -39,6 +35,25 @@ from api.schemas import (
 from concurrent.futures import ThreadPoolExecutor
 
 from api.streaming import create_stream_response
+
+from fastapi.middleware.cors import CORSMiddleware
+from api.schemas import AlertItem
+from api.profile_routes import router as profile_router
+from api.auth_routes import router as auth_router
+
+from auth_store import init_auth_store
+from user_data_store import init_user_data_store
+from api.dependencies import UserStorageDep
+from user_data_store import get_user_profile
+from fastapi import Depends
+
+from source_registry import get_job_sources
+from discovery_pipeline import search_jobs
+from ranking import rank_analyzed_jobs
+from api.auth_routes import require_trusted_origin
+from thread_store import init_thread_store
+from api.dependencies import get_current_user
+from schemas import UserPublic
 
 load_dotenv()
 
@@ -81,47 +96,21 @@ def create_app(
             db_path=app.state.applications_db
         )
 
+        init_auth_store()
+
+        init_user_data_store()
+
+        init_thread_store()
+
         app.state.profile_path = profile_path
 
-        with closing(
-            sqlite3.connect(
-                data_dir / "api_checkpoints.db",
-                check_same_thread=False,
-                timeout=30
-            )
-        ) as conn, ThreadPoolExecutor(
+        with ThreadPoolExecutor(
             max_workers=1
         ) as executor:
 
             app.state.stream_executor = executor
 
-            checkpointer = SqliteSaver(conn)
-
-            def graph_factory():
-
-                from llm import model
-                from tools import create_tools
-                from graph_agent import build_graph
-
-                tools = create_tools(
-                    db_path=app.state.applications_db,
-
-                    profile_path=str(
-                        app.state.profile_path
-                    )
-                )
-
-                model_with_tools = model.bind_tools(tools)
-
-                return build_graph(
-                    model_with_tools=model_with_tools,
-                    tools=tools,
-                    checkpointer=checkpointer
-                )
-
-            app.state.agent_service = AgentService(
-                graph_factory
-            )
+            app.state.agent_service = AgentService()
 
             yield
 
@@ -129,6 +118,30 @@ def create_app(
         title="Agentic Job Search API",
         version="1.0.0",
         lifespan=lifespan
+    )
+
+    app.include_router(auth_router)
+
+    app.include_router(profile_router)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "http://127.0.0.1:3000"
+        ],
+        allow_credentials=True,
+        allow_methods=[
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "OPTIONS"
+        ],
+        allow_headers=[
+            "Content-Type",
+            "Accept"
+        ],
     )
 
     @app.get("/health")
@@ -139,35 +152,48 @@ def create_app(
         }
 
     @app.get(
-        "/jobs",
-        response_model=list[InventoryRecord]
-    )
-
-    @app.get(
         "/applications",
         response_model=list[ApplicationRecord]
     )
+    def get_applications(
+        storage: UserStorageDep
+    ):
 
-    def get_applications():
-
-        return list_applications(
-            db_path=app.state.applications_db
+        application_store = ApplicationStore(
+            db_path=storage.applications_db
         )
 
-    @app.get("/alerts")
-    def get_alerts():
+        return application_store.list_applications()
 
-        return app.state.alert_store.list_unread()
+    @app.get(
+        "/alerts",
+        response_model=list[AlertItem]
+    )
+    def get_alerts(
+        storage: UserStorageDep
+    ):
+
+        monitoring_store = MonitoringStore(
+            db_path=storage.monitoring_db
+        )
+
+        return monitoring_store.list_unread_alerts()
 
     @app.patch(
         "/alerts/{alert_id}/read",
-        status_code=204
+        status_code=204,
+        dependencies=[Depends(require_trusted_origin)]
     )
-    def mark_alert_read(alert_id: int):
+    def mark_alert_as_read(
+        alert_id: int,
+        storage: UserStorageDep
+    ):
 
-        updated = app.state.alert_store.mark_read(
-            alert_id
+        monitoring_store = MonitoringStore(
+            db_path=storage.monitoring_db
         )
+
+        updated = monitoring_store.mark_read(alert_id)
 
         if not updated:
 
@@ -178,28 +204,29 @@ def create_app(
 
         return Response(status_code=204)
 
+
     @app.post(
         "/jobs/search",
-        response_model=SearchResponse
+        response_model=SearchResponse,
+        dependencies=[Depends(require_trusted_origin)]
     )
     def execute_search(
-        request: SearchRequest
+        request: SearchRequest,
+        storage: UserStorageDep
     ):
 
-        if not app.state.profile_path.is_file():
+        # Load user-specific candidate profile
+        candidate = get_user_profile(storage.user_id)
 
+        if candidate is None:
             raise HTTPException(
-                status_code=503,
-                detail="Candidate profile is not configured"
+                status_code=409,
+                detail="Please configure your candidate profile first"
             )
 
-        from profile_store import load_profile
-        from source_registry import get_job_sources
-        from discovery_pipeline import search_jobs
-        from ranking import rank_analyzed_jobs
-
-        candidate = load_profile(
-            app.state.profile_path
+        # Initialize user-specific job inventory
+        inventory = JobInventory(
+            db_path=storage.inventory_db
         )
 
         try:
@@ -209,7 +236,7 @@ def create_app(
                 candidate=candidate,
                 criteria=request.criteria,
                 max_analyses=request.max_analyses,
-                inventory=app.state.inventory
+                inventory=inventory
             )
 
         except Timeout as e:
@@ -251,26 +278,36 @@ def create_app(
             jobs=ranked[:request.max_results]
         )
 
-    def list_jobs(
-        status: Literal[
-            "observed",
-            "missing",
-            "unavailable"
-        ] | None = None
+    @app.get(
+        "/jobs",
+        response_model=list[InventoryRecord]
+    )
+    def get_jobs(
+        storage: UserStorageDep,
+        status: str | None = None
     ):
 
-        return app.state.inventory.list_inventory(
+        inventory = JobInventory(
+            db_path=storage.inventory_db
+        )
+
+        return inventory.list_inventory(
             status=status
         )
 
     @app.post(
         "/chat",
-        response_model=ChatResponse
+        response_model=ChatResponse,
+        dependencies=[Depends(require_trusted_origin)]
     )
-    def chat(request: ChatRequest):
+    def chat(
+        request: ChatRequest,
+        current_user: UserPublic = Depends(get_current_user)
+    ):
 
         return app.state.agent_service.chat(
-            request
+            request,
+            current_user=current_user
         )
 
 
@@ -278,14 +315,25 @@ def create_app(
         "/chat/{thread_id}/history",
         response_model=ChatResponse
     )
-    def chat_history(thread_id: UUID):
+    def get_history(
+        thread_id: UUID,
+        current_user: UserPublic = Depends(get_current_user)
+    ):
 
         return app.state.agent_service.history(
-            thread_id
+            thread_id,
+            current_user=current_user
         )
 
-    @app.post("/chat/stream")
-    def chat_stream(request: ChatRequest):
+
+    @app.post(
+        "/chat/stream",
+        dependencies=[Depends(require_trusted_origin)]
+    )
+    def chat_stream(
+        request: ChatRequest,
+        current_user: UserPublic = Depends(get_current_user)
+    ):
 
         return create_stream_response(
 
@@ -294,15 +342,21 @@ def create_app(
             operation=lambda emit: (
                 app.state.agent_service.chat(
                     request,
+                    current_user=current_user,
                     emit=emit
                 )
             )
         )
 
-    @app.post("/chat/{thread_id}/approve/stream")
+
+    @app.post(
+        "/chat/{thread_id}/approve/stream",
+        dependencies=[Depends(require_trusted_origin)]
+    )
     def approve_stream(
         thread_id: UUID,
-        request: ApprovalRequest
+        request: ApprovalRequest,
+        current_user: UserPublic = Depends(get_current_user)
     ):
 
         return create_stream_response(
@@ -313,23 +367,28 @@ def create_app(
                 app.state.agent_service.approve(
                     thread_id,
                     request,
+                    current_user=current_user,
                     emit=emit
                 )
             )
         )
 
+
     @app.post(
         "/chat/{thread_id}/approve",
-        response_model=ChatResponse
+        response_model=ChatResponse,
+        dependencies=[Depends(require_trusted_origin)]
     )
     def approve_chat(
         thread_id: UUID,
-        request: ApprovalRequest
+        request: ApprovalRequest,
+        current_user: UserPublic = Depends(get_current_user)
     ):
 
         return app.state.agent_service.approve(
             thread_id,
-            request
+            request,
+            current_user=current_user
         )
 
     return app

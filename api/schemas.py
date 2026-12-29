@@ -9,6 +9,8 @@ from pydantic import (
     StringConstraints
 )
 
+from pydantic import ConfigDict
+
 class SearchRequest(BaseModel):
 
     criteria: JobSearchCriteria
@@ -95,3 +97,19 @@ class ChatResponse(BaseModel):
     messages: list[ChatMessage]
 
     approval: PendingApproval | None = None
+
+class AlertJobSummary(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    company: str
+    title: str
+    application_link: str | None = None
+
+
+class AlertItem(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    id: int
+    watch_id: str
+    created_at: str
+    job: AlertJobSummary

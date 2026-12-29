@@ -72,12 +72,9 @@ def create_stream_response(
                     "detail": e.detail
                 })
 
-            except Exception as e:
+            except Exception:
 
-                logger.error(
-                    "Agent execution failed: %s",
-                    type(e).__name__
-                )
+                logger.exception("Agent execution failed")
 
                 emit("error", {
                     "status_code": 500,

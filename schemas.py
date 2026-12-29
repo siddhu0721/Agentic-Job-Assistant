@@ -1,10 +1,20 @@
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator, HttpUrl, EmailStr, SecretStr
 from typing import Literal, Optional, Self
 
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, HttpUrl, Field
+
+
+class AuthCredentials(BaseModel):
+    email: EmailStr
+    password: SecretStr
+
+
+class UserPublic(BaseModel):
+    id: str
+    email: EmailStr
+
 
 
 class JobDescription(BaseModel):

@@ -1,7 +1,9 @@
-from uuid import UUID, uuid4
+from uuid import UUID
 from threading import Lock
 
 from fastapi import HTTPException
+from pydantic import ValidationError
+
 from langchain_core.messages import (
     HumanMessage,
     AIMessage
@@ -16,8 +18,33 @@ from api.schemas import (
     ApprovalRequest
 )
 
-from pydantic import ValidationError
 from progress import ProgressEvent
+
+from thread_store import (
+    resolve_thread,
+    ThreadNotFoundError
+)
+
+from graph_agent import open_thread_execution
+
+def resolve_chat_thread(
+    user_id: str,
+    thread_id: str | None
+) -> str:
+
+    try:
+
+        return resolve_thread(
+            user_id=user_id,
+            thread_id=thread_id
+        )
+
+    except ThreadNotFoundError as error:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Thread not found"
+        ) from error
 
 
 def extract_text(message) -> str:
@@ -139,33 +166,20 @@ def validate_approval(
 
 class AgentService:
 
-    def __init__(self, graph_factory):
-
-        self.graph_factory = graph_factory
-
-        self._graph = None
+    def __init__(self, graph_factory=None):
 
         self._lock = Lock()
 
-    def _get_graph(self):
+    def _get_snapshot(self, execution):
 
-        if self._graph is None:
-            self._graph = self.graph_factory()
-
-        return self._graph
-
-    def _get_snapshot(self, graph, thread_id: UUID):
-
-        return graph.get_state({
-            "configurable": {
-                "thread_id": str(thread_id)
-            }
-        })
+        return execution.graph.get_state(
+            execution.config
+        )
 
     def _build_response(
         self,
         snapshot,
-        thread_id: UUID
+        thread_id: str
     ) -> ChatResponse:
 
         messages = serialize_messages(
@@ -187,7 +201,7 @@ class AgentService:
             status = "ready"
 
         return ChatResponse(
-            thread_id=thread_id,
+            thread_id=UUID(thread_id),
             status=status,
             messages=messages,
             approval=approval
@@ -197,162 +211,179 @@ class AgentService:
         self,
         request: ChatRequest,
         *,
+        current_user,
         emit=None
     ) -> ChatResponse:
 
         from graph_agent import run_turn
 
-        thread_id = request.thread_id or uuid4()
+        user_id = str(current_user.id)
 
-        if emit is not None:
-
-            emit(
-                "started",
-                {"thread_id": str(thread_id)}
+        thread_id = resolve_chat_thread(
+            user_id=user_id,
+            thread_id=(
+                str(request.thread_id)
+                if request.thread_id is not None
+                else None
             )
+        )
 
         with self._lock:
 
-            graph = self._get_graph()
+            with open_thread_execution(
+                user_id=user_id,
+                thread_id=thread_id
+            ) as execution:
 
-            snapshot = self._get_snapshot(
-                graph,
-                thread_id
-            )
+                snapshot = self._get_snapshot(execution)
 
-            if snapshot.interrupts or snapshot.next:
+                if snapshot.interrupts or snapshot.next:
 
-                raise HTTPException(
-                    status_code=409,
-                    detail="Previous execution is not complete"
+                    raise HTTPException(
+                        status_code=409,
+                        detail="Previous execution is not complete"
+                    )
+
+                if emit is not None:
+
+                    emit(
+                        "started",
+                        {"thread_id": thread_id}
+                    )
+
+                self._execute(
+                    run_turn,
+                    query=request.message,
+                    thread_id=thread_id,
+                    execution=execution,
+                    emit=emit
                 )
 
-            if (
-                request.thread_id is not None
-                and not snapshot.values
-            ):
-
-                raise HTTPException(
-                    status_code=404,
-                    detail="Conversation not found"
+                snapshot = self._get_snapshot(
+                    execution,
+                    thread_id
                 )
 
-            self._execute(
-                run_turn,
-                graph,
-                str(thread_id),
-                request.message,
-                emit=emit
-            )
-
-            snapshot = self._get_snapshot(
-                graph,
-                thread_id
-            )
-
-            return self._build_response(
-                snapshot,
-                thread_id
-            )
+                return self._build_response(
+                    snapshot,
+                    thread_id
+                )
 
     def history(
         self,
-        thread_id: UUID
+        thread_id: UUID,
+        *,
+        current_user
     ) -> ChatResponse:
+
+        user_id = str(current_user.id)
+
+        thread_id = resolve_chat_thread(
+            user_id=user_id,
+            thread_id=str(thread_id)
+        )
 
         with self._lock:
 
-            graph = self._get_graph()
+            with open_thread_execution(
+                user_id=user_id,
+                thread_id=thread_id
+            ) as execution:
 
-            snapshot = self._get_snapshot(
-                graph,
-                thread_id
-            )
+                snapshot = self._get_snapshot(execution)
 
-            if not snapshot.values:
+                if snapshot.created_at is None:
 
-                raise HTTPException(
-                    status_code=404,
-                    detail="Conversation not found"
+                    raise HTTPException(
+                        status_code=404,
+                        detail="Chat history not found"
+                    )
+
+                return self._build_response(
+                    snapshot,
+                    thread_id
                 )
-
-            return self._build_response(
-                snapshot,
-                thread_id
-            )
 
     def approve(
         self,
         thread_id: UUID,
         request: ApprovalRequest,
         *,
+        current_user,
         emit=None
     ) -> ChatResponse:
 
         from graph_agent import resume_approval
 
+        user_id = str(current_user.id)
+
+        thread_id = resolve_chat_thread(
+            user_id=user_id,
+            thread_id=str(thread_id)
+        )
+
         with self._lock:
 
-            graph = self._get_graph()
+            with open_thread_execution(
+                user_id=user_id,
+                thread_id=thread_id
+            ) as execution:
 
-            snapshot = self._get_snapshot(
-                graph,
-                thread_id
-            )
+                snapshot = self._get_snapshot(execution)
 
-            if not snapshot.values:
+                pending = extract_approval(snapshot)
 
-                raise HTTPException(
-                    status_code=404,
-                    detail="Conversation not found"
+                if pending is None:
+
+                    raise HTTPException(
+                        status_code=409,
+                        detail="No pending approval"
+                    )
+
+                validate_approval(
+                    pending,
+                    request
                 )
 
-            pending = extract_approval(
-                snapshot
-            )
+                if emit is not None:
 
-            if pending is None:
+                    emit(
+                        "started",
+                        {"thread_id": thread_id}
+                    )
 
-                raise HTTPException(
-                    status_code=409,
-                    detail="No pending approval"
+                self._execute(
+                    resume_approval,
+                    thread_id=thread_id,
+                    decisions=request.decisions,
+                    execution=execution,
+                    emit=emit
                 )
 
-            validate_approval(
-                pending,
-                request
-            )
+                snapshot = self._get_snapshot(execution)
 
-            self._execute(
-                resume_approval,
-                graph,
-                str(thread_id),
-                request.decisions,
-                emit=emit
-            )
-
-            snapshot = self._get_snapshot(
-                graph,
-                thread_id
-            )
-
-            return self._build_response(
-                snapshot,
-                thread_id
-            )
+                return self._build_response(
+                    snapshot,
+                    thread_id
+                )
 
     def _execute(
         self,
         handler,
-        *args,
-        emit=None
+        *,
+        emit=None,
+        **kwargs
     ):
 
         if emit is None:
-            return handler(*args)
+
+            return handler(
+                **kwargs,
+                stream=False
+            )
 
         for part in handler(
-            *args,
+            **kwargs,
             stream=True
         ):
 

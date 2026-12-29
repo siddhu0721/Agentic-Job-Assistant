@@ -54,10 +54,10 @@ def get_eligibility_group(status: str) -> str:
     status = status.strip().casefold()
     status = status.replace("_", " ")
 
-    if status == "eligible":
+    if status in {"eligible", "meets checked requirements"}:
         return "eligible"
 
-    if status in {"ineligible", "not eligible"}:
+    if status in {"ineligible", "not eligible", "does not meet requirements"}:
         return "ineligible"
 
     return "needs_review"
@@ -95,7 +95,7 @@ def rank_analyzed_jobs(
     for item in jobs:
 
         jd = item.analysis.job
-        match = item.analysis.result
+        match = item.analysis.result.exact_match
 
         required = calculate_coverage(
             jd.required_skills or [],

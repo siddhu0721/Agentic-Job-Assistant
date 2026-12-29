@@ -1,3 +1,4 @@
+from __future__ import annotations
 from langgraph.graph import (
     StateGraph,
     MessagesState,
@@ -20,6 +21,31 @@ from langgraph.types import RetryPolicy
 
 from context_manager import select_context
 from progress import emit_progress
+from agent_context import AgentContext
+
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+from filelock import FileLock
+
+from langchain_core.runnables import RunnableConfig
+
+from langgraph.graph.state import CompiledStateGraph
+
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+from agent_context import AgentContext
+
+from thread_store import require_owned_thread
+
+from user_storage import get_storage_for_user
+from langgraph.runtime import Runtime
+
+from agent_context import (
+    AgentContext,
+    get_context_storage
+)
+from langgraph.types import Command
 
 
 class AgentState(MessagesState):
@@ -212,7 +238,10 @@ def build_graph(
             "write_approvals": approvals
         }
 
-    builder = StateGraph(AgentState)
+    builder = StateGraph(
+        AgentState,
+        context_schema=AgentContext
+    )
 
     builder.add_node("model", call_model, retry_policy=RetryPolicy(
             max_attempts=2,
@@ -259,88 +288,93 @@ def make_config(thread_id: str):
         "recursion_limit": 20
     }
 
+@dataclass(frozen=True)
+class ThreadExecution:
 
-def run_turn(graph, query: str, thread_id: str):
+    thread_id: str
 
-    if not query.strip():
-        raise ValueError("Query cannot be empty")
+    graph: CompiledStateGraph
 
-    config = make_config(thread_id)
+    config: RunnableConfig
 
-    snapshot = graph.get_state(config)
+    context: AgentContext
 
-    messages = snapshot.values.get("messages", [])
 
-    if snapshot.next:
-        raise RuntimeError(
-            "This thread has unfinished execution. "
-            "Review the tracker before continuing."
+class ThreadConflictError(Exception):
+    pass
+
+
+def run_turn(
+    query: str,
+    thread_id: str,
+    *,
+    execution: ThreadExecution,
+    stream: bool = False
+):
+
+    if execution.thread_id != thread_id:
+
+        raise ThreadConflictError(
+            "Invalid thread execution"
         )
 
-    if messages:
-        last = messages[-1]
+    snapshot = execution.graph.get_state(
+        execution.config
+    )
 
-        if (
-            not isinstance(last, AIMessage)
-            or last.tool_calls
-            or last.invalid_tool_calls
-        ):
-            raise RuntimeError(
-                "Previous conversation turn is incomplete"
-            )
+    if snapshot.interrupts:
 
-    return execute_graph(
-        graph,
-        input_state,
-        config,
-        stream=stream
+        raise ThreadConflictError(
+            "Resolve the pending approval first"
+        )
+
+    graph_input = build_new_turn_input(query)
+
+    return execute_graph_input(
+        execution,
+        graph_input,
+        stream=stream,
+        stream_mode="updates"
     )
 
 def resume_approval(
-    graph,
     thread_id: str,
-    decisions: dict[str, bool]
+    decision,
+    interrupt_id: str,
+    *,
+    execution: ThreadExecution,
+    stream: bool = False
 ):
 
-    config = make_config(thread_id)
+    if execution.thread_id != thread_id:
 
-    snapshot = graph.get_state(config)
+        raise ThreadConflictError(
+            "Invalid thread execution"
+        )
+
+    snapshot = execution.graph.get_state(
+        execution.config
+    )
 
     pending = snapshot.interrupts
 
     if len(pending) != 1:
-        raise ValueError(
-            "Expected one pending approval request"
+
+        raise ThreadConflictError(
+            "No single pending approval found"
         )
 
-    calls = pending[0].value["calls"]
+    if pending[0].id != interrupt_id:
 
-    expected_ids = {
-        call["id"]
-        for call in calls
-    }
+        raise ThreadConflictError(
+            "Approval is stale or invalid"
+        )
 
-    if set(decisions) != expected_ids:
-        raise ValueError("Approval decisions are incomplete")
-
-    if not all(
-        type(value) is bool
-        for value in decisions.values()
-    ):
-        raise ValueError("Decisions must be boolean")
-
-    return execute_graph(
-        graph,
-
-        Command(
-            resume={
-                "decisions": decisions
-            }
-        ),
-
-        config,
-
-        stream=stream
+    return execute_graph_input(
+        execution,
+        Command(resume=decision),
+        stream=stream,
+        stream_mode="updates"
     )
 
 
@@ -364,4 +398,74 @@ def execute_graph(
     return graph.invoke(
         graph_input,
         config=config
+    )
+
+@contextmanager
+def open_thread_execution(
+    user_id: str,
+    thread_id: str
+):
+
+    thread_id = require_owned_thread(
+        thread_id,
+        user_id
+    )
+
+    storage = get_storage_for_user(user_id)
+
+    lock_path = (
+        storage.directory
+        / f"thread-{thread_id}.lock"
+    )
+
+    config: RunnableConfig = {
+        "configurable": {
+            "thread_id": thread_id
+        }
+    }
+
+    context = AgentContext(
+        user_id=user_id
+    )
+
+    with FileLock(
+        str(lock_path),
+        timeout=0,
+        thread_local=False
+    ):
+
+        with SqliteSaver.from_conn_string(
+            str(storage.checkpoints_db)
+        ) as checkpointer:
+
+            graph = build_graph(checkpointer)
+
+            yield ThreadExecution(
+                thread_id=thread_id,
+                graph=graph,
+                config=config,
+                context=context
+            )
+
+def execute_graph_input(
+    execution: ThreadExecution,
+    graph_input,
+    *,
+    stream: bool = False,
+    **stream_options
+):
+
+    if stream:
+
+        return execution.graph.stream(
+            graph_input,
+            config=execution.config,
+            context=execution.context,
+            **stream_options
+        )
+
+    return execution.graph.invoke(
+        graph_input,
+        config=execution.config,
+        context=execution.context
     )

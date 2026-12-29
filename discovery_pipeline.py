@@ -6,8 +6,6 @@ from schemas import (
     BatchAnalysisResult
 )
 
-from workflow import analyze_application
-
 from discovery import discover_jobs
 from job_filters import filter_jobs
 from job_sources.base import JobSource
@@ -25,7 +23,7 @@ from job_cache import (
 )
 
 from matcher import match_candidate
-from schemas import ApplicationAnalysis
+from schemas import ApplicationAnalysis, HybridMatchResult
 
 from schemas import JobDescription
 from job_inventory import JobInventory
@@ -132,8 +130,8 @@ def analyze_discovered_jobs(
 
             analysis = ApplicationAnalysis(
                 job=extracted,
-                result=match,
-                analysis_mode="basic"
+                result=HybridMatchResult(exact_match=match),
+                analysis_mode="Basic"
             )
 
             result.analyzed.append(
