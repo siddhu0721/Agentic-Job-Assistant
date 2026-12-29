@@ -19,6 +19,7 @@ from uuid import uuid4
 from langgraph.types import RetryPolicy
 
 from context_manager import select_context
+from progress import emit_progress
 
 
 class AgentState(MessagesState):
@@ -68,7 +69,17 @@ def build_graph(
             )
         ]
 
+        emit_progress(
+            "model",
+            "started"
+        )
+
         response = model_with_tools.invoke(messages)
+
+        emit_progress(
+            "model",
+            "finished"
+        )
 
         usage = response.usage_metadata or {}
 
@@ -111,6 +122,12 @@ def build_graph(
 
         for call in response.tool_calls:
 
+            emit_progress(
+                "tool",
+                "started",
+                tool=call["name"]
+            )
+
             result = execute_tool_call(
                 call,
                 tool_map,
@@ -118,6 +135,12 @@ def build_graph(
                     approvals.get(c["id"]) is True
                 ),
                 operation_id=f'{state["write_batch_id"]}:{call["id"]}'
+            )
+
+            emit_progress(
+                "tool",
+                "finished",
+                tool=call["name"]
             )
 
             results.append(result)
@@ -266,18 +289,11 @@ def run_turn(graph, query: str, thread_id: str):
                 "Previous conversation turn is incomplete"
             )
 
-    return graph.invoke(
-        {
-            "messages": [
-                HumanMessage(query)
-            ],
-            "model_calls": 0,
-            "tool_calls_used": 0,
-            "input_tokens": 0,
-            "output_tokens": 0,
-            "usage_reports": 0
-        },
-        config=config
+    return execute_graph(
+        graph,
+        input_state,
+        config,
+        stream=stream
     )
 
 def resume_approval(
@@ -313,9 +329,39 @@ def resume_approval(
     ):
         raise ValueError("Decisions must be boolean")
 
+    return execute_graph(
+        graph,
+
+        Command(
+            resume={
+                "decisions": decisions
+            }
+        ),
+
+        config,
+
+        stream=stream
+    )
+
+
+def execute_graph(
+    graph,
+    graph_input,
+    config,
+    *,
+    stream: bool = False
+):
+
+    if stream:
+
+        return graph.stream(
+            graph_input,
+            config=config,
+            stream_mode="custom",
+            version="v2"
+        )
+
     return graph.invoke(
-        Command(resume={
-            "decisions": decisions
-        }),
+        graph_input,
         config=config
     )

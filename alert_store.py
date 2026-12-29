@@ -120,14 +120,18 @@ class AlertStore:
             for row in rows
         ]
 
-    def mark_read(self, alert_id: int):
+    def mark_read(self, alert_id: int) -> bool:
 
         with closing(
             sqlite3.connect(self.db_path)
         ) as conn, conn:
 
-            conn.execute("""
+            cursor = conn.execute("""
                 UPDATE job_alerts
+
                 SET is_read = 1
+
                 WHERE id = ?
             """, (alert_id,))
+
+            return cursor.rowcount == 1

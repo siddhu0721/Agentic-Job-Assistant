@@ -32,6 +32,7 @@ from job_inventory import JobInventory
 
 from pathlib import Path
 from filelock import FileLock
+from progress import emit_progress
 
 
 def format_job_description(job: DiscoveredJob) -> str:
@@ -64,7 +65,21 @@ def analyze_discovered_jobs(
 
     result = BatchAnalysisResult()
 
+    emit_progress(
+        "analysis",
+        "started",
+        completed=0,
+        total=len(jobs)
+    )
+
     for i, job in enumerate(jobs):
+
+        emit_progress(
+            "analysis",
+            "running",
+            completed=i,
+            total=len(jobs)
+        )
 
         if (
             max_analyses is not None
@@ -140,7 +155,18 @@ def analyze_discovered_jobs(
             if stop_on_failure:
                 result.deferred.extend(jobs[i + 1:])
                 break
-
+    
+    emit_progress(
+        "analysis",
+        "finished",
+        completed=(
+            len(result.analyzed)
+            + len(result.failed)
+            + len(result.skipped)
+        ),
+        total=len(jobs)
+    )
+    
     return result
 
 
@@ -167,7 +193,17 @@ def search_jobs(
 
     with FileLock(str(lock_path), timeout=120):
 
+        emit_progress(
+            "discovery",
+            "started"
+        )
+
         discovery = discover_jobs(sources)
+
+        emit_progress(
+            "discovery",
+            "finished"
+        )
 
         if additional_jobs:
             discovery.jobs = additional_jobs + discovery.jobs
@@ -185,9 +221,19 @@ def search_jobs(
             unavailable_keys=unavailable_keys
         )
 
+    emit_progress(
+        "filtering",
+        "started"
+    )
+
     filtering = filter_jobs(
         discovery.jobs,
         criteria
+    )
+
+    emit_progress(
+        "filtering",
+        "finished"
     )
 
     analysis = analyze_discovered_jobs(
