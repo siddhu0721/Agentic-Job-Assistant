@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "rules": [
+    {"id": "chat-errors", "metric": "error_rate", "operation": "chat", "window": "1h", "minimum_samples": 25, "threshold": 0.1, "severity": "critical"},
+    {"id": "chat-p95", "metric": "p95_ms", "operation": "chat", "window": "1h", "minimum_samples": 25, "threshold": 10000, "severity": "warning"},
+    {"id": "provider-errors", "metric": "provider_failure_rate", "window": "1h", "minimum_samples": 20, "threshold": 0.2, "severity": "warning"},
+    {"id": "watch-errors", "metric": "watch_failures", "window": "24h", "minimum_samples": 5, "threshold": 2, "severity": "critical"},
+    {"id": "large-output", "metric": "mean_output_tokens", "window": "1h", "minimum_samples": 20, "threshold": 3000, "severity": "warning"},
+    {"id": "writer-loss", "metric": "telemetry_loss", "window": "1h", "minimum_samples": 1, "threshold": 0, "severity": "critical"},
+    {"id": "missing-terminals", "metric": "terminal_coverage", "window": "24h", "minimum_samples": 30, "threshold": 0.9, "severity": "warning"}
+  ]
+}

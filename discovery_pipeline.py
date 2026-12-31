@@ -5,6 +5,10 @@ from schemas import (
     JobAnalysisIssue,
     BatchAnalysisResult
 )
+from datetime import datetime
+from functools import lru_cache
+import json
+import os
 
 from discovery import discover_jobs
 from job_filters import filter_jobs
@@ -16,6 +20,7 @@ from schemas import (
 )
 
 from analyzer import analyze_job
+from prompts import job_prompt
 
 from job_cache import (
     JobCache,
@@ -28,9 +33,9 @@ from schemas import ApplicationAnalysis, HybridMatchResult
 from schemas import JobDescription
 from job_inventory import JobInventory
 
-from pathlib import Path
 from filelock import FileLock
 from progress import emit_progress
+from observability import Operation, OperationKind, Stage, sample
 
 
 def format_job_description(job: DiscoveredJob) -> str:
@@ -105,7 +110,17 @@ def analyze_discovered_jobs(
                 cache
             )
 
-            updates = {}
+            updates = {
+                "company": job.company,
+                "role": job.title,
+                "application_link": str(job.application_link),
+            }
+
+            if job.location is not None:
+                updates["location"] = job.location
+
+            if job.source_application_deadline is not None:
+                updates["application_deadline"] = job.source_application_deadline.isoformat()
 
             if job.source_work_mode is not None:
                 updates["work_mode"] = job.source_work_mode
@@ -113,10 +128,7 @@ def analyze_discovered_jobs(
             if job.source_employment_type is not None:
                 updates["employment_type"] = job.source_employment_type
 
-            if updates:
-                extracted = extracted.model_copy(
-                    update=updates
-                )
+            extracted = extracted.model_copy(update=updates)
 
             if cache_hit:
                 result.cache_hits += 1
@@ -176,18 +188,39 @@ def search_jobs(
     *,
     additional_jobs: list[DiscoveredJob] | None = None,
     inventory: JobInventory | None = None,
+    cache: JobCache | None = None,
 
     unavailable_keys: list[
         tuple[str, str, str]
-    ] | None = None
+    ] | None = None,
+    verification_started_at: datetime | None = None,
 ) -> JobSearchResult:
+    operation = Operation(OperationKind.SEARCH)
+    operation.mark(Stage.ACCEPTED)
+    with operation.execution():
+        operation.mark(Stage.DISCOVERY_STARTED)
+        result = _search_jobs(
+            sources, candidate, criteria, max_analyses, additional_jobs=additional_jobs, inventory=inventory,
+            cache=cache, unavailable_keys=unavailable_keys, verification_started_at=verification_started_at,
+        )
+        operation.mark(Stage.DISCOVERY_FINISHED)
+        if result.discovery.failed_sources and not result.discovery.successful_sources and not result.discovery.jobs:
+            outcome = "failed"
+        elif result.discovery.failed_sources or result.analysis.failed:
+            outcome = "partial"
+        else:
+            outcome = "completed" if result.filtering.jobs else "empty"
+        operation.finish(outcome)
+        return result
 
-    lock_path = Path(__file__).resolve().parent / "data" / "discovery.lock"
 
-    lock_path.parent.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+def _search_jobs(
+    sources, candidate, criteria, max_analyses, *, additional_jobs, inventory, cache,
+    unavailable_keys, verification_started_at,
+):
+    if inventory is None:
+        inventory = JobInventory()
+    lock_path = inventory.db_path.resolve().with_suffix(".lock")
 
     with FileLock(str(lock_path), timeout=120):
 
@@ -204,10 +237,7 @@ def search_jobs(
         )
 
         if additional_jobs:
-            discovery.jobs = additional_jobs + discovery.jobs
-
-        if inventory is None:
-            inventory = JobInventory()
+            discovery.jobs.extend(additional_jobs)
 
         inventory_report = inventory.record_discovery(
             jobs=discovery.jobs,
@@ -216,7 +246,8 @@ def search_jobs(
                 discovery.successful_sources
             ),
 
-            unavailable_keys=unavailable_keys
+            unavailable_keys=unavailable_keys,
+            verification_started_at=verification_started_at,
         )
 
     emit_progress(
@@ -237,7 +268,9 @@ def search_jobs(
     analysis = analyze_discovered_jobs(
         jobs=filtering.jobs,
         candidate=candidate,
-        max_analyses=max_analyses
+        max_analyses=max_analyses,
+        cache=cache,
+        stop_on_failure=False,
     )
 
     return JobSearchResult(
@@ -246,6 +279,13 @@ def search_jobs(
         analysis=analysis,
         inventory=inventory_report
     )
+
+@lru_cache(maxsize=4)
+def extractor_version(model_name: str) -> str:
+    instructions = [message.content for message in job_prompt.format_messages(jd="")]
+    configuration = [model_name, instructions, JobDescription.model_json_schema()]
+    return content_fingerprint(json.dumps(configuration, sort_keys=True))
+
 
 def extract_job_with_cache(
     job: DiscoveredJob,
@@ -256,7 +296,9 @@ def extract_job_with_cache(
 
     fingerprint = content_fingerprint(jd_text)
 
-    cached = cache.get(job, fingerprint)
+    version = extractor_version(os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite"))
+    cached = cache.get(job, fingerprint, version=version)
+    sample("cache", "hit" if cached is not None else "miss")
 
     if cached is not None:
         return cached, True
@@ -266,7 +308,8 @@ def extract_job_with_cache(
     cache.put(
         job=job,
         content_hash=fingerprint,
-        analysis=analysis
+        analysis=analysis,
+        version=version,
     )
 
     return analysis, False

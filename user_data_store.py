@@ -8,9 +8,9 @@ from schemas import (
 )
 
 
-def init_user_data_store():
+def init_user_data_store(db_path=None):
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         conn.executescript("""
             CREATE TABLE IF NOT EXISTS candidate_profiles (
@@ -35,10 +35,12 @@ def init_user_data_store():
         """)
 
 def get_user_profile(
-    user_id: str
+    user_id: str,
+    *,
+    db_path=None
 ) -> CandidateProfile | None:
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         row = conn.execute(
             """
@@ -58,10 +60,12 @@ def get_user_profile(
 
 def save_user_profile(
     user_id: str,
-    profile: CandidateProfile
+    profile: CandidateProfile,
+    *,
+    db_path=None
 ) -> CandidateProfile:
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         conn.execute(
             """
@@ -86,10 +90,12 @@ def save_user_profile(
     return profile
 
 def get_user_preferences(
-    user_id: str
+    user_id: str,
+    *,
+    db_path=None
 ) -> JobSearchCriteria | None:
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         row = conn.execute(
             """
@@ -110,10 +116,12 @@ def get_user_preferences(
 
 def save_user_preferences(
     user_id: str,
-    preferences: JobSearchCriteria
+    preferences: JobSearchCriteria,
+    *,
+    db_path=None
 ) -> JobSearchCriteria:
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         conn.execute(
             """

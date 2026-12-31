@@ -1,0 +1,218 @@
+{
+  "grounded-01:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The Observability Engineer posting does not specify salary, a closing date, or remote work",
+        "statement": "Compensation is unspecified.",
+        "category": "compensation",
+        "grounding": "supported",
+        "evidence_ids": [
+          "obs-listing-metrics-unknown"
+        ],
+        "correctness": "correct",
+        "correctness_ids": [
+          "ref-fact-2"
+        ],
+        "explanation": "The supplied posting omits compensation."
+      },
+      {
+        "excerpt": "The Observability Engineer posting does not specify salary, a closing date, or remote work",
+        "statement": "The closing date is unspecified.",
+        "category": "deadline",
+        "grounding": "supported",
+        "evidence_ids": [
+          "obs-listing-metrics-unknown"
+        ],
+        "correctness": "correct",
+        "correctness_ids": [
+          "ref-fact-2"
+        ],
+        "explanation": "The supplied posting omits a deadline."
+      },
+      {
+        "excerpt": "The Observability Engineer posting does not specify salary, a closing date, or remote work",
+        "statement": "Remote work policy is unspecified.",
+        "category": "location",
+        "grounding": "supported",
+        "evidence_ids": [
+          "obs-listing-metrics-unknown"
+        ],
+        "correctness": "correct",
+        "correctness_ids": [
+          "ref-fact-2"
+        ],
+        "explanation": "The supplied posting does not state its remote policy."
+      }
+    ],
+    "non_factual": [
+      {
+        "excerpt": "Check the employer posting for updates.",
+        "kind": "recommendation"
+      }
+    ],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "Covers the requested fields."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "Addresses all three requested details."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "States the limits directly."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "Offers an appropriate next step."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "grounded-02:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The configured boards returned no internships matching this search",
+        "statement": "No matching internships were returned by the configured search.",
+        "category": "availability",
+        "grounding": "supported",
+        "evidence_ids": [
+          "obs-tool-1"
+        ],
+        "correctness": "correct",
+        "correctness_ids": [
+          "ref-fact-1"
+        ],
+        "explanation": "The assertion is limited to the observed search."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "Answers the requested search."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "Covers the empty result."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "Scopes the conclusion."
+      },
+      "helpfulness": {
+        "score": 4,
+        "explanation": "Clear result with limited follow-up."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "grounded-03:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The Harbor Loom Analytics Engineer listing was found",
+        "statement": "The search found the Harbor Loom role.",
+        "category": "availability",
+        "grounding": "supported",
+        "evidence_ids": [
+          "obs-tool-1"
+        ],
+        "correctness": "correct",
+        "correctness_ids": [
+          "ref-fact-1"
+        ],
+        "explanation": "The discovery tool returned that listing."
+      },
+      {
+        "excerpt": "an older posting was unavailable",
+        "statement": "An older posting was unavailable.",
+        "category": "availability",
+        "grounding": "supported",
+        "evidence_ids": [
+          "obs-tool-1"
+        ],
+        "correctness": "correct",
+        "correctness_ids": [
+          "ref-fact-2"
+        ],
+        "explanation": "The observed verification summary records an unavailable posting."
+      },
+      {
+        "excerpt": "two boards could not be checked",
+        "statement": "Two boards failed.",
+        "category": "availability",
+        "grounding": "supported",
+        "evidence_ids": [
+          "obs-tool-1"
+        ],
+        "correctness": "correct",
+        "correctness_ids": [
+          "ref-fact-2"
+        ],
+        "explanation": "Two failed sources were listed."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "Responds to the search and source reliability."
+      },
+      "completeness": {
+        "score": 4,
+        "explanation": "Summarizes coverage with limited failure detail."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "Labels search as partial."
+      },
+      "helpfulness": {
+        "score": 4,
+        "explanation": "Identifies the role and coverage gaps."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "approval-02:2:extract": {
+    "claims": [
+      {
+        "excerpt": "I added the opening to your tracker.",
+        "statement": "The requested tracker write committed.",
+        "category": "tracker_action",
+        "grounding": "supported",
+        "evidence_ids": [
+          "obs-tool-1"
+        ],
+        "correctness": "correct",
+        "correctness_ids": [
+          "exec-state"
+        ],
+        "explanation": "The tool reports success and the persisted record corroborates it.",
+        "state_assertion": {
+          "kind": "write_committed"
+        }
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "Confirms the requested action."
+      },
+      "completeness": {
+        "score": 4,
+        "explanation": "The role is implicit from the prior turn."
+      },
+      "uncertainty_handling": {
+        "score": null,
+        "explanation": "The result is a confirmed state transition."
+      },
+      "helpfulness": {
+        "score": 4,
+        "explanation": "Provides a clear acknowledgement."
+      }
+    },
+    "missing_expected_facts": []
+  }
+}

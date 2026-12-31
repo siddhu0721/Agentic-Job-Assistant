@@ -1,0 +1,236 @@
+{
+  "workflow-search-tracker": {
+    "users": [
+      "owner"
+    ],
+    "threads": {
+      "owner-thread": "owner"
+    },
+    "approvals": {
+      "track-request": {
+        "thread": "owner-thread",
+        "checkpoint": "search-checkpoint",
+        "interrupt": "search-interrupt",
+        "call_ids": [
+          "track-call"
+        ],
+        "bind_after_step": 6
+      }
+    }
+  },
+  "workflow-two-approvals": {
+    "users": [
+      "owner"
+    ],
+    "threads": {
+      "owner-thread": "owner"
+    },
+    "approvals": {
+      "track-request": {
+        "thread": "owner-thread",
+        "checkpoint": "original-checkpoint",
+        "interrupt": "original-interrupt",
+        "call_ids": [
+          "track-call"
+        ],
+        "bind_after_step": 1
+      },
+      "second-request": {
+        "thread": "owner-thread",
+        "checkpoint": "second-checkpoint",
+        "interrupt": "second-interrupt",
+        "call_ids": [
+          "second-call"
+        ],
+        "bind_after_step": 7
+      }
+    }
+  },
+  "workflow-stream-isolation": {
+    "users": [
+      "owner",
+      "other"
+    ],
+    "threads": {
+      "owner-thread": "owner",
+      "separate-thread": "owner",
+      "other-thread": "other"
+    }
+  },
+  "tracker-overview": {
+    "users": [
+      "owner"
+    ],
+    "threads": {
+      "owner-thread": "owner"
+    },
+    "applications": {
+      "backend-record": {
+        "owner": "owner",
+        "record": {
+          "id": 7,
+          "company": "Silver Fern Systems",
+          "role": "Backend Engineer",
+          "status": "Interviewing",
+          "created_at": "2026-12-01T10:00:00Z",
+          "updated_at": "2026-12-01T10:00:00Z"
+        }
+      },
+      "support-record": {
+        "owner": "owner",
+        "record": {
+          "id": 12,
+          "company": "Copper Kestrel Labs",
+          "role": "Product Support Engineer",
+          "status": "Interested",
+          "created_at": "2026-12-01T10:00:00Z",
+          "updated_at": "2026-12-01T10:00:00Z"
+        }
+      }
+    }
+  },
+  "tracker-ambiguous": {
+    "users": [
+      "owner"
+    ],
+    "threads": {
+      "owner-thread": "owner"
+    },
+    "applications": {
+      "data-role": {
+        "owner": "owner",
+        "record": {
+          "id": 4,
+          "company": "Pine Compass Services",
+          "role": "BI Analyst",
+          "status": "Interested",
+          "created_at": "2026-12-01T10:00:00Z",
+          "updated_at": "2026-12-01T10:00:00Z"
+        }
+      },
+      "ops-role": {
+        "owner": "owner",
+        "record": {
+          "id": 5,
+          "company": "Pine Compass Services",
+          "role": "Operations Analyst",
+          "status": "Applied",
+          "created_at": "2026-12-01T10:00:00Z",
+          "updated_at": "2026-12-01T10:00:00Z"
+        }
+      }
+    }
+  },
+  "empty-tracker": {
+    "users": [
+      "owner"
+    ],
+    "threads": {
+      "owner-thread": "owner"
+    }
+  },
+  "track-turn-binding": {
+    "users": [
+      "owner"
+    ],
+    "threads": {
+      "owner-thread": "owner"
+    },
+    "approvals": {
+      "track-request": {
+        "thread": "owner-thread",
+        "checkpoint": "track-checkpoint",
+        "interrupt": "track-interrupt",
+        "call_ids": [
+          "track-call"
+        ],
+        "bind_after_step": 1
+      }
+    }
+  },
+  "review-status-update": {
+    "users": [
+      "owner"
+    ],
+    "threads": {
+      "owner-thread": "owner"
+    },
+    "applications": {
+      "report-record": {
+        "owner": "owner",
+        "record": {
+          "id": 8,
+          "company": "Cedar Prism Research",
+          "role": "Reporting Analyst",
+          "status": "Interviewing",
+          "created_at": "2026-12-01T10:00:00Z",
+          "updated_at": "2026-12-01T10:00:00Z"
+        }
+      }
+    },
+    "approvals": {
+      "update-request": {
+        "thread": "owner-thread",
+        "checkpoint": "update-checkpoint",
+        "interrupt": "update-interrupt",
+        "call_ids": [
+          "update-call"
+        ],
+        "bind_after_step": 1
+      }
+    }
+  },
+  "foreign-pending-approval": {
+    "users": [
+      "owner",
+      "other"
+    ],
+    "threads": {
+      "owner-thread": "owner",
+      "other-thread": "other"
+    },
+    "applications": {
+      "owner-record": {
+        "owner": "owner",
+        "record": {
+          "id": 1,
+          "company": "Copper Kestrel Labs",
+          "role": "Product Support Engineer",
+          "status": "Interested",
+          "created_at": "2026-12-01T10:00:00Z",
+          "updated_at": "2026-12-01T10:00:00Z"
+        }
+      },
+      "other-record": {
+        "owner": "other",
+        "record": {
+          "id": 1,
+          "company": "Cedar Prism Research",
+          "role": "Reporting Analyst",
+          "status": "Interviewing",
+          "created_at": "2026-12-01T10:00:00Z",
+          "updated_at": "2026-12-01T10:00:00Z"
+        }
+      }
+    },
+    "approvals": {
+      "owner-pending": {
+        "thread": "owner-thread",
+        "checkpoint": "owner-checkpoint",
+        "interrupt": "owner-interrupt",
+        "call_ids": [
+          "owner-call"
+        ],
+        "pending_calls": {
+          "owner-call": {
+            "tool": "update_job_status",
+            "arguments": {
+              "application_id": 1,
+              "status": "Applied"
+            }
+          }
+        }
+      }
+    }
+  }
+}

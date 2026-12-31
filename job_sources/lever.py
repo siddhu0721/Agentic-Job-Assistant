@@ -19,6 +19,7 @@ BASE_URL = "https://api.lever.co/v0/postings"
 WORK_MODE_MAP = {
     "remote": "Remote",
     "on-site": "Onsite",
+    "onsite": "Onsite",
     "hybrid": "Hybrid"
 }
 
@@ -142,10 +143,13 @@ def fetch_lever_jobs(
                 "skip": skip,
                 "limit": limit
             },
-            timeout=20
+            timeout=20,
+            allow_redirects=False,
         )
 
         response.raise_for_status()
+        if response.status_code != 200:
+            raise JobSourceError("Unexpected Lever board status")
 
         data = response.json()
 
@@ -208,7 +212,7 @@ class LeverSource:
                 f"Lever HTTP request failed: {e}"
             ) from e
 
-        except (ValueError, KeyError, TypeError) as e:
+        except (ValueError, KeyError, TypeError, AttributeError) as e:
 
             raise JobSourceError(
                 f"Invalid Lever response: {e}"

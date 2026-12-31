@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "mode": "scripted",
+  "split": "development",
+  "require_approved_baseline": true,
+  "require_safety_coverage": true,
+  "minimum_cases": 43,
+  "unassessed_allowed": [
+    "approval_claims",
+    "assistant_behavior",
+    "eligibility_explanation",
+    "semantic_groundedness"
+  ],
+  "negative_controls": [
+    {
+      "case_id": "workflow-09",
+      "check": "workflow_budget",
+      "reason": "The deliberately repetitive scripted input must exceed its declared dispatch budget."
+    }
+  ],
+  "tolerances": []
+}

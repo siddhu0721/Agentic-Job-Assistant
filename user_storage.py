@@ -1,20 +1,9 @@
-import os
-
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
 
-USER_DATA_ROOT = Path(
-    os.getenv(
-        "USER_DATA_ROOT",
-        str(
-            Path(__file__).resolve().parent
-            / "data"
-            / "users"
-        )
-    )
-)
+from settings import USER_DATA_ROOT
 
 
 @dataclass(frozen=True)
@@ -44,16 +33,14 @@ class UserStorage:
         return self.directory / "checkpoints.sqlite3"
 
 
-def get_storage_for_user(user_id: str) -> UserStorage:
+def get_storage_for_user(user_id: str, root: Path | None = None) -> UserStorage:
 
     normalized_id = str(UUID(user_id))
 
-    directory = USER_DATA_ROOT / normalized_id
-
-    directory.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    root = (root or USER_DATA_ROOT).resolve()
+    directory = root / normalized_id
+    if directory.resolve() != directory:
+        raise ValueError("Invalid user storage directory")
 
     return UserStorage(
         user_id=normalized_id,

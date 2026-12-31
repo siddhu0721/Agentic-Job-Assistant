@@ -1,0 +1,28 @@
+{
+  "title": "Anchor — The Weight of Promises",
+  "route": "Studio built-in + DrawFace (forge-mcp returned oauth2 invalid_target; ready to swap ForgeGUI assets after reconnect)",
+  "animations": {
+    "idle": "rbxassetid://507766388",
+    "walk": "rbxassetid://913402848",
+    "run": "rbxassetid://913376220",
+    "jump": "rbxassetid://507765000",
+    "fall": "rbxassetid://507767968",
+    "sit": "rbxassetid://2506281703",
+    "cheer": "rbxassetid://507770677",
+    "point": "rbxassetid://507770453",
+    "wave": "rbxassetid://507770239",
+    "laughPoint": "rbxassetid://132550450596617",
+    "floatPanic": "rbxassetid://96834795778042",
+    "clingBrace": "rbxassetid://102955273078490",
+    "heroLeap": "rbxassetid://105002743393445"
+  },
+  "audio": {
+    "voiceover_wav": "vo.wav",
+    "duration_seconds": 45.83,
+    "voice": "am_michael (Kokoro local)",
+    "speed": 1.12,
+    "music": null,
+    "sfx": []
+  },
+  "forge_mcp_status": "oauth2: invalid_target (needs reconnect in Additional Options > MCP Servers)"
+}

@@ -1,0 +1,48 @@
+{
+  "extraction": {
+    "Application Support Engineer. Two years of professional experience are mandatory. SQL is required; Grafana is preferred. Compensation is unspecified.": {
+      "role": "Application Support Engineer",
+      "min_experience": 2,
+      "required_skills": [
+        "SQL"
+      ],
+      "preferred_skills": [
+        "Grafana"
+      ]
+    },
+    "Platform Engineer, two years minimum, Kubernetes and Terraform required.": {
+      "role": "Platform Engineer",
+      "min_experience": 2,
+      "required_skills": [
+        "Kubernetes",
+        "Terraform"
+      ]
+    }
+  },
+  "advice": {
+    "summary": "Kubernetes matches directly. Related infrastructure skills may help with learning Terraform.",
+    "transferable_skills": [
+      "Kubernetes"
+    ],
+    "learning_priorities": [
+      "Terraform"
+    ]
+  },
+  "embeddings": {
+    "kubernetes": [
+      1,
+      0,
+      0
+    ],
+    "terraform": [
+      1,
+      0,
+      0
+    ],
+    "docker": [
+      0.8,
+      0.2,
+      0
+    ]
+  }
+}

@@ -1,9 +1,8 @@
 
-from pydantic import BaseModel, Field, field_validator, model_validator, HttpUrl, EmailStr, SecretStr
+from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator, HttpUrl, EmailStr, SecretStr
 from typing import Literal, Optional, Self
 
-from datetime import datetime
-from typing import Literal
+from datetime import datetime, timezone
 
 
 class AuthCredentials(BaseModel):
@@ -507,4 +506,27 @@ class JobWatch(BaseModel):
 
     include_needs_review: bool = True
 
+class WatchSettings(BaseModel):
+
+    criteria: JobSearchCriteria
+
+    employment_types: list[Literal["Full-time", "Internship", "Part-time", "Contract"]] = Field(default_factory=list)
+
+    work_modes: list[Literal["Remote", "Onsite", "Hybrid"]] = Field(default_factory=list)
+
+    min_relevance: float = Field(default=60, ge=0, le=100)
+
+    include_needs_review: bool = True
+
+    interval_minutes: int = Field(default=60, ge=1, le=525_600)
+
+    enabled: bool = True
+
+
+class ScheduledWatch(WatchSettings):
+    watch_id: str
+
+    created_at: AwareDatetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
 

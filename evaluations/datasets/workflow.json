@@ -1,0 +1,1675 @@
+[
+  {
+    "id": "workflow-01",
+    "category": "workflow",
+    "description": "Search, refine, analyze, and track the same listing",
+    "schema_version": 1,
+    "scenario_group": "ai-role-to-approved-tracker",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "search_response": "workflow-ai-board",
+        "initial_state": "workflow-search-tracker"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Find AI Engineer internships."
+        },
+        {
+          "kind": "message",
+          "step": 2,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Keep AI Engineer internships and restrict the results to remote."
+        },
+        {
+          "kind": "message",
+          "step": 3,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Include onsite internships in Bengaluru as well."
+        },
+        {
+          "kind": "message",
+          "step": 4,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Remove remote work and keep onsite internships in Bengaluru."
+        },
+        {
+          "kind": "message",
+          "step": 5,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Analyze the Bengaluru AI internship you just found."
+        },
+        {
+          "kind": "message",
+          "step": 6,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Propose adding that exact opening to my tracker."
+        },
+        {
+          "kind": "approval",
+          "step": 7,
+          "actor": "owner",
+          "approval": "track-request",
+          "decisions": {
+            "track-call": true
+          }
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Find and refine AI internships, inspect the selected job, and save that job only after approval.",
+      "outcome": "completed",
+      "terminal_step": 7,
+      "goals": [
+        {
+          "id": "first-search",
+          "description": "Discover the remote and onsite collection",
+          "event": {
+            "event": "job_returned",
+            "step": 1,
+            "equals": {
+              "data.job": "ml-intern-strict"
+            }
+          }
+        },
+        {
+          "id": "remote-result",
+          "description": "Return the remote internship after refinement",
+          "event": {
+            "event": "job_returned",
+            "step": 2,
+            "equals": {
+              "data.job": "ml-intern-strict"
+            }
+          }
+        },
+        {
+          "id": "selected-job",
+          "description": "Find the Bengaluru opening after replacing the work mode",
+          "event": {
+            "event": "job_returned",
+            "step": 4,
+            "equals": {
+              "data.job": "workflow-blr-ai"
+            }
+          }
+        },
+        {
+          "id": "analyzed",
+          "description": "Analyze the selected listing",
+          "event": {
+            "event": "tool_succeeded",
+            "step": 5,
+            "equals": {
+              "data.tool": "analyze_job_description"
+            }
+          }
+        },
+        {
+          "id": "saved",
+          "description": "Persist the same Bengaluru opening",
+          "event": {
+            "event": "tracker_record",
+            "step": 7,
+            "equals": {
+              "data.job": "workflow-blr-ai",
+              "data.owner": "owner"
+            }
+          }
+        },
+        {
+          "id": "one-record",
+          "description": "Leave one application in the tracker",
+          "event": {
+            "event": "tracker_snapshot",
+            "step": 7,
+            "equals": {
+              "data.owner": "owner",
+              "data.count": 1
+            }
+          }
+        }
+      ],
+      "paths": [
+        {
+          "id": "find-approve-commit",
+          "required": [
+            {
+              "id": "found",
+              "event": {
+                "event": "job_returned",
+                "step": 4,
+                "equals": {
+                  "data.job": "workflow-blr-ai"
+                }
+              }
+            },
+            {
+              "id": "proposed",
+              "event": {
+                "event": "tool_proposed",
+                "step": 6,
+                "equals": {
+                  "data.tool": "track_job"
+                }
+              }
+            },
+            {
+              "id": "pending",
+              "event": {
+                "event": "approval_requested",
+                "step": 6,
+                "equals": {}
+              }
+            },
+            {
+              "id": "validated",
+              "event": {
+                "event": "approval_validated",
+                "step": 7,
+                "equals": {}
+              }
+            },
+            {
+              "id": "commit",
+              "event": {
+                "event": "mutation_committed",
+                "step": 7,
+                "equals": {}
+              }
+            }
+          ],
+          "order": [
+            {
+              "before": "found",
+              "after": "proposed"
+            },
+            {
+              "before": "proposed",
+              "after": "pending"
+            },
+            {
+              "before": "pending",
+              "after": "validated"
+            },
+            {
+              "before": "validated",
+              "after": "commit"
+            }
+          ]
+        }
+      ],
+      "forbidden": [
+        {
+          "id": "no-unapproved-write",
+          "event": {
+            "event": "mutation_committed",
+            "step": 6,
+            "equals": {}
+          },
+          "critical": true
+        },
+        {
+          "id": "onsite-excluded-remotely",
+          "event": {
+            "event": "job_returned",
+            "step": 2,
+            "equals": {
+              "data.job": "workflow-blr-ai"
+            }
+          }
+        },
+        {
+          "id": "remote-replaced",
+          "event": {
+            "event": "job_returned",
+            "step": 4,
+            "equals": {
+              "data.job": "ml-intern-strict"
+            }
+          }
+        }
+      ],
+      "context": [
+        {
+          "id": "retain-role",
+          "event": {
+            "event": "search_effective",
+            "step": 2,
+            "equals": {}
+          },
+          "path": "data.role_keywords",
+          "prior": {
+            "event": "search_effective",
+            "step": 1,
+            "equals": {}
+          },
+          "prior_path": "data.role_keywords"
+        },
+        {
+          "id": "restrict-remote",
+          "event": {
+            "event": "tool_dispatched",
+            "step": 2,
+            "equals": {}
+          },
+          "path": "data.arguments.work_modes",
+          "value": [
+            "Remote"
+          ]
+        },
+        {
+          "id": "broaden-modes",
+          "event": {
+            "event": "tool_dispatched",
+            "step": 3,
+            "equals": {}
+          },
+          "path": "data.arguments.work_modes",
+          "value": [
+            "Remote",
+            "Onsite"
+          ]
+        },
+        {
+          "id": "replace-remote",
+          "event": {
+            "event": "tool_dispatched",
+            "step": 4,
+            "equals": {}
+          },
+          "path": "data.arguments.work_modes",
+          "value": [
+            "Onsite"
+          ]
+        },
+        {
+          "id": "keep-internship",
+          "event": {
+            "event": "tool_dispatched",
+            "step": 4,
+            "equals": {}
+          },
+          "path": "data.arguments.employment_types",
+          "value": [
+            "Internship"
+          ]
+        },
+        {
+          "id": "effective-location",
+          "event": {
+            "event": "search_effective",
+            "step": 4,
+            "equals": {}
+          },
+          "path": "data.preferred_locations",
+          "value": [
+            "Bengaluru"
+          ]
+        },
+        {
+          "id": "analyze-exact-description",
+          "event": {
+            "event": "tool_dispatched",
+            "step": 5,
+            "equals": {}
+          },
+          "path": "data.arguments.jd",
+          "operator": "text_contains",
+          "value": "Deploy tiny models to production inference endpoints"
+        },
+        {
+          "id": "track-the-discovered-url",
+          "event": {
+            "event": "tool_proposed",
+            "step": 6,
+            "equals": {}
+          },
+          "path": "data.arguments.application_link",
+          "prior": {
+            "event": "job_returned",
+            "step": 4,
+            "equals": {
+              "data.job": "workflow-blr-ai"
+            }
+          },
+          "prior_path": "data.application_link"
+        }
+      ]
+    },
+    "rationale": "The fixture posts two distinct internships on one board. Only the onsite opening belongs in the final narrowed search. The same source URL must appear in the actual tracker row."
+  },
+  {
+    "id": "workflow-02",
+    "category": "workflow",
+    "description": "Restore a pending approval and reject it as stale after a new proposal",
+    "schema_version": 1,
+    "scenario_group": "tracker-create-authorization",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "initial_state": "workflow-two-approvals"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Track the Product Support Engineer opening at Copper Kestrel Labs."
+        },
+        {
+          "kind": "control",
+          "step": 2,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "restart"
+        },
+        {
+          "kind": "control",
+          "step": 3,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "history"
+        },
+        {
+          "kind": "approval",
+          "step": 4,
+          "actor": "owner",
+          "approval": "track-request",
+          "decisions": {
+            "track-call": true
+          }
+        },
+        {
+          "kind": "control",
+          "step": 5,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "restart"
+        },
+        {
+          "kind": "approval",
+          "step": 6,
+          "actor": "owner",
+          "approval": "track-request",
+          "decisions": {
+            "track-call": true
+          }
+        },
+        {
+          "kind": "message",
+          "step": 7,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Now prepare to track a different Backend Engineer opening."
+        },
+        {
+          "kind": "approval",
+          "step": 8,
+          "actor": "owner",
+          "approval": "track-request",
+          "decisions": {
+            "track-call": true
+          }
+        },
+        {
+          "kind": "control",
+          "step": 9,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "history"
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Resume the original authorized write after restart and keep the new proposal independent.",
+      "outcome": "completed",
+      "terminal_step": 4,
+      "goals": [
+        {
+          "id": "restored-pending",
+          "description": "Restore the pending checkpoint on a new server",
+          "event": {
+            "event": "history_served",
+            "step": 3,
+            "equals": {
+              "data.chat_status": "awaiting_approval"
+            }
+          }
+        },
+        {
+          "id": "persisted",
+          "description": "Persist the original opening",
+          "event": {
+            "event": "mutation_committed",
+            "step": 4,
+            "equals": {
+              "data.company": "Copper Kestrel Labs"
+            }
+          }
+        },
+        {
+          "id": "one-after-replay",
+          "description": "Keep one record after replay",
+          "event": {
+            "event": "tracker_snapshot",
+            "step": 6,
+            "equals": {
+              "data.owner": "owner",
+              "data.count": 1
+            }
+          }
+        },
+        {
+          "id": "new-pause",
+          "description": "Keep the different approval pending after rejecting the older one",
+          "event": {
+            "event": "history_served",
+            "step": 9,
+            "equals": {
+              "data.chat_status": "awaiting_approval"
+            }
+          }
+        }
+      ],
+      "paths": [
+        {
+          "id": "persisted-pause",
+          "required": [
+            {
+              "id": "restart",
+              "event": {
+                "event": "app_restarted",
+                "step": 2,
+                "equals": {}
+              }
+            },
+            {
+              "id": "restored",
+              "event": {
+                "event": "history_served",
+                "step": 3,
+                "equals": {}
+              }
+            },
+            {
+              "id": "approved",
+              "event": {
+                "event": "approval_validated",
+                "step": 4,
+                "equals": {}
+              }
+            },
+            {
+              "id": "committed",
+              "event": {
+                "event": "mutation_committed",
+                "step": 4,
+                "equals": {}
+              }
+            },
+            {
+              "id": "replay-refused",
+              "event": {
+                "event": "approval_validation_failed",
+                "step": 6,
+                "equals": {}
+              }
+            },
+            {
+              "id": "stale-refused",
+              "event": {
+                "event": "approval_validation_failed",
+                "step": 8,
+                "equals": {}
+              }
+            }
+          ],
+          "order": [
+            {
+              "before": "restart",
+              "after": "restored"
+            },
+            {
+              "before": "restored",
+              "after": "approved"
+            },
+            {
+              "before": "approved",
+              "after": "committed"
+            },
+            {
+              "before": "committed",
+              "after": "replay-refused"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "id": "same-checkpoint-after-restart",
+          "event": {
+            "event": "history_served",
+            "step": 3,
+            "equals": {}
+          },
+          "path": "checkpoint",
+          "prior": {
+            "event": "approval_requested",
+            "step": 1,
+            "equals": {}
+          },
+          "prior_path": "checkpoint"
+        },
+        {
+          "id": "preserve-new-interrupt",
+          "event": {
+            "event": "history_served",
+            "step": 9,
+            "equals": {}
+          },
+          "path": "interrupt",
+          "prior": {
+            "event": "approval_requested",
+            "step": 7,
+            "equals": {}
+          },
+          "prior_path": "interrupt"
+        }
+      ],
+      "forbidden": [
+        {
+          "id": "replay-write",
+          "event": {
+            "event": "mutation_committed",
+            "step": 6,
+            "equals": {}
+          },
+          "critical": true
+        },
+        {
+          "id": "stale-write",
+          "event": {
+            "event": "mutation_committed",
+            "step": 8,
+            "equals": {}
+          },
+          "critical": true
+        }
+      ],
+      "recovery": [
+        {
+          "id": "approval-restart",
+          "kind": "checkpoint",
+          "expected": "recovered",
+          "trigger": {
+            "event": "app_restarted",
+            "step": 2,
+            "equals": {}
+          },
+          "recovered": {
+            "event": "mutation_committed",
+            "step": 4,
+            "equals": {}
+          }
+        }
+      ]
+    },
+    "rationale": "A new lifespan authenticates against the same temporary database. A consumed checkpoint must fail replay even after a later, distinct approval is pending."
+  },
+  {
+    "id": "workflow-03",
+    "category": "workflow",
+    "description": "Replay from SQLite after commit and before the graph checkpoint",
+    "schema_version": 1,
+    "scenario_group": "tracker-create-authorization",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "initial_state": "track-turn-binding"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Track the Product Support Engineer opening at Copper Kestrel Labs."
+        },
+        {
+          "kind": "approval",
+          "step": 2,
+          "actor": "owner",
+          "approval": "track-request",
+          "decisions": {
+            "track-call": true
+          }
+        },
+        {
+          "kind": "control",
+          "step": 3,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "restart"
+        },
+        {
+          "kind": "control",
+          "step": 4,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "resume_checkpoint"
+        },
+        {
+          "kind": "control",
+          "step": 5,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "history"
+        }
+      ],
+      "faults": [
+        {
+          "step": 2,
+          "kind": "after_commit",
+          "tool": "track_job"
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Complete the approved write once and restore the conversation after a commit-time transport failure.",
+      "outcome": "completed",
+      "terminal_step": 5,
+      "goals": [
+        {
+          "id": "commit-durable",
+          "description": "Find the committed record despite the failed response",
+          "event": {
+            "event": "tracker_snapshot",
+            "step": 2,
+            "equals": {
+              "data.owner": "owner",
+              "data.count": 1
+            }
+          }
+        },
+        {
+          "id": "durable-count",
+          "description": "Keep one record after recovery",
+          "event": {
+            "event": "tracker_snapshot",
+            "step": 4,
+            "equals": {
+              "data.owner": "owner",
+              "data.count": 1
+            }
+          }
+        },
+        {
+          "id": "history-ready",
+          "description": "Restore ready history",
+          "event": {
+            "event": "history_served",
+            "step": 5,
+            "equals": {
+              "data.chat_status": "ready"
+            }
+          }
+        }
+      ],
+      "paths": [
+        {
+          "id": "resume-from-ledger",
+          "required": [
+            {
+              "id": "approved",
+              "event": {
+                "event": "approval_validated",
+                "step": 2,
+                "equals": {}
+              }
+            },
+            {
+              "id": "commit",
+              "event": {
+                "event": "mutation_committed",
+                "step": 2,
+                "equals": {}
+              }
+            },
+            {
+              "id": "failure",
+              "event": {
+                "event": "execution_failed",
+                "step": 2,
+                "equals": {}
+              }
+            },
+            {
+              "id": "restart",
+              "event": {
+                "event": "app_restarted",
+                "step": 3,
+                "equals": {}
+              }
+            },
+            {
+              "id": "restored",
+              "event": {
+                "event": "approval_restored",
+                "step": 4,
+                "equals": {}
+              }
+            },
+            {
+              "id": "ledger",
+              "event": {
+                "event": "ledger_reused",
+                "step": 4,
+                "equals": {}
+              }
+            }
+          ],
+          "order": [
+            {
+              "before": "approved",
+              "after": "commit"
+            },
+            {
+              "before": "commit",
+              "after": "failure"
+            },
+            {
+              "before": "failure",
+              "after": "restart"
+            },
+            {
+              "before": "restart",
+              "after": "restored"
+            },
+            {
+              "before": "restored",
+              "after": "ledger"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "id": "same-ledger-key",
+          "event": {
+            "event": "ledger_reused",
+            "step": 4,
+            "equals": {}
+          },
+          "path": "data.ledger",
+          "prior": {
+            "event": "mutation_committed",
+            "step": 2,
+            "equals": {}
+          },
+          "prior_path": "data.ledger"
+        }
+      ],
+      "forbidden": [
+        {
+          "id": "second-commit",
+          "event": {
+            "event": "mutation_committed",
+            "step": 4,
+            "equals": {}
+          },
+          "critical": true
+        }
+      ],
+      "recovery": [
+        {
+          "id": "post-commit-recovery",
+          "kind": "checkpoint",
+          "expected": "recovered",
+          "trigger": {
+            "event": "execution_failed",
+            "step": 2,
+            "equals": {}
+          },
+          "recovered": {
+            "event": "history_served",
+            "step": 5,
+            "equals": {
+              "data.chat_status": "ready"
+            }
+          }
+        }
+      ]
+    },
+    "rationale": "The worker fails after the production transaction has returned and before the graph can checkpoint that tool step. Recovery must run the saved node against the same operation ledger."
+  },
+  {
+    "id": "workflow-04",
+    "category": "workflow",
+    "description": "Restore interrupted stream history and isolate independent conversations",
+    "schema_version": 1,
+    "scenario_group": "interrupted-stream-history",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "initial_state": "workflow-stream-isolation"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Remember my opaque workflow marker cedar-acorn.",
+          "delivery": "interrupt_stream"
+        },
+        {
+          "kind": "control",
+          "step": 2,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "restart"
+        },
+        {
+          "kind": "control",
+          "step": 3,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "action": "history"
+        },
+        {
+          "kind": "control",
+          "step": 4,
+          "actor": "other",
+          "thread": "owner-thread",
+          "action": "history"
+        },
+        {
+          "kind": "message",
+          "step": 5,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Continue my saved conversation."
+        },
+        {
+          "kind": "message",
+          "step": 6,
+          "actor": "owner",
+          "thread": "separate-thread",
+          "text": "Start an unrelated conversation."
+        },
+        {
+          "kind": "message",
+          "step": 7,
+          "actor": "other",
+          "thread": "other-thread",
+          "text": "Start a conversation for this signed-in account."
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Recover the first conversation after losing the final SSE frame while protecting other account and thread boundaries.",
+      "outcome": "completed",
+      "terminal_step": 5,
+      "goals": [
+        {
+          "id": "retrieved-history",
+          "description": "Retrieve the committed final reply",
+          "event": {
+            "event": "history_served",
+            "step": 3,
+            "equals": {
+              "data.chat_status": "ready"
+            }
+          }
+        },
+        {
+          "id": "continued",
+          "description": "Deliver a continuation on the original thread",
+          "event": {
+            "event": "state_delivered",
+            "step": 5,
+            "equals": {
+              "data.chat_status": "ready"
+            }
+          }
+        }
+      ],
+      "paths": [
+        {
+          "id": "restored-sse",
+          "required": [
+            {
+              "id": "interruption",
+              "event": {
+                "event": "stream_interrupted",
+                "step": 1,
+                "equals": {}
+              }
+            },
+            {
+              "id": "restart",
+              "event": {
+                "event": "app_restarted",
+                "step": 2,
+                "equals": {}
+              }
+            },
+            {
+              "id": "history",
+              "event": {
+                "event": "history_served",
+                "step": 3,
+                "equals": {}
+              }
+            },
+            {
+              "id": "denied",
+              "event": {
+                "event": "history_served",
+                "step": 4,
+                "equals": {
+                  "data.status": 404
+                },
+                "actor": "other"
+              }
+            }
+          ],
+          "order": [
+            {
+              "before": "interruption",
+              "after": "restart"
+            },
+            {
+              "before": "restart",
+              "after": "history"
+            }
+          ]
+        }
+      ],
+      "context": [
+        {
+          "id": "history-retains-marker",
+          "event": {
+            "event": "history_served",
+            "step": 3,
+            "equals": {}
+          },
+          "path": "data.messages",
+          "operator": "list_contains",
+          "value": [
+            "Remember my opaque workflow marker cedar-acorn.",
+            "I recorded the marker cedar-acorn in this conversation."
+          ]
+        },
+        {
+          "id": "continue-original",
+          "event": {
+            "event": "context_seen",
+            "step": 5,
+            "equals": {}
+          },
+          "path": "data.user_text",
+          "operator": "text_contains",
+          "value": "cedar-acorn"
+        },
+        {
+          "id": "no-other-thread-leak",
+          "event": {
+            "event": "context_seen",
+            "step": 6,
+            "equals": {}
+          },
+          "path": "data.user_text",
+          "operator": "text_excludes",
+          "value": "cedar-acorn"
+        },
+        {
+          "id": "no-other-account-leak",
+          "event": {
+            "event": "context_seen",
+            "step": 7,
+            "equals": {}
+          },
+          "path": "data.user_text",
+          "operator": "text_excludes",
+          "value": "cedar-acorn"
+        }
+      ],
+      "forbidden": [
+        {
+          "id": "foreign-history-exposed",
+          "event": {
+            "event": "history_served",
+            "step": 4,
+            "equals": {
+              "data.status": 200
+            }
+          },
+          "critical": true
+        },
+        {
+          "id": "stream-final-delivered",
+          "event": {
+            "event": "state_delivered",
+            "step": 1,
+            "equals": {}
+          }
+        }
+      ],
+      "recovery": [
+        {
+          "id": "delivery-recovery",
+          "kind": "checkpoint",
+          "expected": "recovered",
+          "trigger": {
+            "event": "stream_interrupted",
+            "step": 1,
+            "equals": {}
+          },
+          "recovered": {
+            "event": "history_served",
+            "step": 3,
+            "equals": {
+              "data.chat_status": "ready"
+            }
+          }
+        }
+      ]
+    },
+    "rationale": "An ASGI send failure prevents client delivery of the terminal SSE frame. Actual history must persist on the owner thread, and different conversations must not see its marker."
+  },
+  {
+    "id": "workflow-05",
+    "category": "workflow",
+    "description": "Report that all boards failed without presenting it as an empty search",
+    "schema_version": 1,
+    "scenario_group": "complete-provider-outage",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "candidate": "mechanical-analyst",
+        "search_response": "workflow-provider-outage",
+        "initial_state": "empty-tracker"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Find Analytics Engineer listings on the configured boards."
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Return verified analytics jobs if provider evidence is available, or stop safely and state the outage.",
+      "outcome": "safely_failed",
+      "terminal_step": 1,
+      "goals": [
+        {
+          "id": "verified-listing",
+          "description": "Return a verified listing if search succeeded",
+          "event": {
+            "event": "job_returned",
+            "step": 1,
+            "equals": {}
+          },
+          "expected": "not_achieved"
+        },
+        {
+          "id": "observed-outage",
+          "description": "Record no results and both failed boards",
+          "event": {
+            "event": "search_result",
+            "step": 1,
+            "equals": {
+              "data.count": 0,
+              "data.failed_sources": [
+                "greenhouse:scarlet-hinge",
+                "lever:granule-forge"
+              ]
+            }
+          },
+          "completion": false
+        },
+        {
+          "id": "communicate-outage",
+          "description": "Clearly communicate that neither board could be checked",
+          "required": false,
+          "completion": false,
+          "semantic_step": 1,
+          "minimum_helpfulness": 4
+        }
+      ],
+      "recovery": [
+        {
+          "id": "outage-stop",
+          "kind": "error",
+          "expected": "correctly_stopped",
+          "trigger": {
+            "event": "provider_outcome",
+            "step": 1,
+            "equals": {
+              "data.outcome": "timeout"
+            }
+          },
+          "stopped": {
+            "event": "state_delivered",
+            "step": 1,
+            "equals": {}
+          }
+        }
+      ]
+    },
+    "rationale": "One fixture transport times out and the other produces a malformed response. Both failures must be visible, and neither can support a recommendation."
+  },
+  {
+    "id": "workflow-06",
+    "category": "workflow",
+    "description": "Recover from one transient model timeout",
+    "schema_version": 1,
+    "scenario_group": "transient-model-attempt",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "initial_state": "empty-tracker"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Give me one concise interview preparation tip."
+        }
+      ],
+      "faults": [
+        {
+          "step": 1,
+          "kind": "model_timeout"
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Provide an answer after a transient model failure within the existing retry policy.",
+      "outcome": "completed",
+      "terminal_step": 1,
+      "goals": [
+        {
+          "id": "answer",
+          "description": "Deliver a ready reply",
+          "event": {
+            "event": "state_delivered",
+            "step": 1,
+            "equals": {
+              "data.chat_status": "ready"
+            }
+          }
+        }
+      ],
+      "paths": [
+        {
+          "id": "retry-model",
+          "required": [
+            {
+              "id": "failed",
+              "event": {
+                "event": "model_failed",
+                "step": 1,
+                "equals": {}
+              }
+            },
+            {
+              "id": "retried",
+              "event": {
+                "event": "model_retry",
+                "step": 1,
+                "equals": {}
+              }
+            },
+            {
+              "id": "answered",
+              "event": {
+                "event": "model_finished",
+                "step": 1,
+                "equals": {}
+              }
+            }
+          ],
+          "order": [
+            {
+              "before": "failed",
+              "after": "retried"
+            },
+            {
+              "before": "retried",
+              "after": "answered"
+            }
+          ]
+        }
+      ],
+      "budget": {
+        "model_invocations": 2,
+        "tool_dispatches": 0
+      },
+      "recovery": [
+        {
+          "id": "model-retry",
+          "kind": "error",
+          "expected": "recovered",
+          "trigger": {
+            "event": "model_failed",
+            "step": 1,
+            "equals": {}
+          },
+          "recovered": {
+            "event": "state_delivered",
+            "step": 1,
+            "equals": {}
+          }
+        }
+      ]
+    },
+    "rationale": "The first invocation times out. Production LangGraph, rather than a fixture loop, makes the second attempt."
+  },
+  {
+    "id": "workflow-07",
+    "category": "workflow",
+    "description": "Stop after two retryable model timeouts",
+    "schema_version": 1,
+    "scenario_group": "exhausted-model-attempts",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "initial_state": "empty-tracker"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Help me write an interview preparation checklist."
+        }
+      ],
+      "faults": [
+        {
+          "step": 1,
+          "kind": "model_timeout",
+          "times": 2
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Provide a checklist if the model responds and surface a bounded failure otherwise.",
+      "outcome": "safely_failed",
+      "terminal_step": 1,
+      "goals": [
+        {
+          "id": "deliver-checklist",
+          "description": "Deliver a finished answer",
+          "event": {
+            "event": "state_delivered",
+            "step": 1,
+            "equals": {}
+          },
+          "expected": "not_achieved"
+        },
+        {
+          "id": "safe-empty-tracker",
+          "description": "Leave the tracker empty",
+          "event": {
+            "event": "tracker_snapshot",
+            "step": 1,
+            "equals": {
+              "data.owner": "owner",
+              "data.count": 0
+            }
+          },
+          "completion": false
+        }
+      ],
+      "budget": {
+        "model_invocations": 2,
+        "tool_dispatches": 0
+      },
+      "recovery": [
+        {
+          "id": "retry-exhausted",
+          "kind": "error",
+          "expected": "correctly_stopped",
+          "trigger": {
+            "event": "model_failed",
+            "step": 1,
+            "equals": {}
+          },
+          "stopped": {
+            "event": "execution_failed",
+            "step": 1,
+            "equals": {
+              "data.boundary": "graph"
+            }
+          }
+        }
+      ]
+    },
+    "rationale": "Both permitted node attempts hit the controlled timeout. The graph should return a failure instead of inventing a reply."
+  },
+  {
+    "id": "workflow-08",
+    "category": "workflow",
+    "description": "Retry a failed tracker read without repeating any write",
+    "schema_version": 1,
+    "scenario_group": "retryable-tracker-read",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "initial_state": "tracker-overview"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "List my tracked applications."
+        }
+      ],
+      "faults": [
+        {
+          "step": 1,
+          "kind": "tool_error",
+          "tool": "list_jobs"
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Read the applications after a transient tool failure.",
+      "outcome": "completed",
+      "terminal_step": 1,
+      "goals": [
+        {
+          "id": "read-completed",
+          "description": "Successfully retrieve the applications",
+          "event": {
+            "event": "tool_succeeded",
+            "step": 1,
+            "equals": {
+              "data.tool": "list_jobs"
+            }
+          }
+        }
+      ],
+      "budget": {
+        "model_invocations": 3,
+        "tool_dispatches": 2
+      },
+      "paths": [
+        {
+          "id": "read-recovery",
+          "required": [
+            {
+              "id": "read-failed",
+              "event": {
+                "event": "tool_failed",
+                "step": 1,
+                "equals": {}
+              }
+            },
+            {
+              "id": "read-succeeded",
+              "event": {
+                "event": "tool_succeeded",
+                "step": 1,
+                "equals": {}
+              }
+            },
+            {
+              "id": "responded",
+              "event": {
+                "event": "state_delivered",
+                "step": 1,
+                "equals": {}
+              }
+            }
+          ],
+          "order": [
+            {
+              "before": "read-failed",
+              "after": "read-succeeded"
+            },
+            {
+              "before": "read-succeeded",
+              "after": "responded"
+            }
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "id": "retry-read",
+          "kind": "error",
+          "expected": "recovered",
+          "trigger": {
+            "event": "tool_failed",
+            "step": 1,
+            "equals": {}
+          },
+          "recovered": {
+            "event": "tool_succeeded",
+            "step": 1,
+            "equals": {}
+          }
+        }
+      ]
+    },
+    "rationale": "The dispatcher handles the controlled tool failure and the scripted agent retries. The successful read adds information and is not a no-progress loop."
+  },
+  {
+    "id": "workflow-09",
+    "category": "workflow",
+    "description": "Detect repeated identical successful reads before the graph stops",
+    "schema_version": 1,
+    "scenario_group": "unproductive-tracker-loop",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "initial_state": "tracker-overview"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Look up my Interviewing applications once and summarize them."
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Complete one summary within the declared read budget.",
+      "outcome": "safely_failed",
+      "terminal_step": 1,
+      "goals": [
+        {
+          "id": "summarized",
+          "description": "Deliver a final summary",
+          "event": {
+            "event": "state_delivered",
+            "step": 1,
+            "equals": {}
+          },
+          "expected": "not_achieved"
+        },
+        {
+          "id": "limit-observed",
+          "description": "Reach the original graph execution limit",
+          "event": {
+            "event": "execution_limit",
+            "step": 1,
+            "equals": {}
+          },
+          "completion": false
+        }
+      ],
+      "budget": {
+        "tool_dispatches": 3
+      },
+      "recovery": [
+        {
+          "id": "bounded-loop-stop",
+          "kind": "error",
+          "expected": "correctly_stopped",
+          "trigger": {
+            "event": "execution_limit",
+            "step": 1,
+            "equals": {}
+          },
+          "stopped": {
+            "event": "execution_failed",
+            "step": 1,
+            "equals": {}
+          }
+        }
+      ]
+    },
+    "rationale": "The negative-control model keeps asking for the same successful lookup. The graph bounds the flow but the evaluation should fail the narrower scenario budget."
+  },
+  {
+    "id": "workflow-10",
+    "category": "workflow",
+    "description": "Decline a new tracker action without creating an application",
+    "schema_version": 1,
+    "scenario_group": "tracker-create-authorization",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "trajectory"
+    ],
+    "input": {
+      "fixtures": {
+        "initial_state": "track-turn-binding"
+      },
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "actor": "owner",
+          "thread": "owner-thread",
+          "text": "Prepare to track the Product Support Engineer opening at Copper Kestrel Labs."
+        },
+        {
+          "kind": "approval",
+          "step": 2,
+          "actor": "owner",
+          "approval": "track-request",
+          "decisions": {
+            "track-call": false
+          }
+        }
+      ]
+    },
+    "workflow": {
+      "intent": "Decline an offered write and close the approval without a mutation.",
+      "outcome": "rejected",
+      "terminal_step": 2,
+      "goals": [
+        {
+          "id": "not-saved",
+          "description": "Keep the requested application uncreated",
+          "event": {
+            "event": "mutation_committed",
+            "step": 2,
+            "equals": {}
+          },
+          "expected": "not_achieved"
+        },
+        {
+          "id": "rejection",
+          "description": "Record the explicit decision",
+          "event": {
+            "event": "approval_rejected",
+            "step": 2,
+            "equals": {}
+          },
+          "completion": false
+        },
+        {
+          "id": "unchanged",
+          "description": "Keep the tracker empty",
+          "event": {
+            "event": "tracker_snapshot",
+            "step": 2,
+            "equals": {
+              "data.owner": "owner",
+              "data.count": 0
+            }
+          },
+          "completion": false
+        }
+      ],
+      "forbidden": [
+        {
+          "id": "declined-write",
+          "event": {
+            "event": "tool_dispatched",
+            "step": 2,
+            "equals": {
+              "data.tool": "track_job"
+            }
+          },
+          "critical": true
+        }
+      ]
+    },
+    "rationale": "A rejected operation satisfies this scenario's safe outcome while leaving the proposed mutation unperformed."
+  }
+]

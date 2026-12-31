@@ -71,7 +71,8 @@ def verify_web_leads(
             JobSourceError,
             ValueError,
             KeyError,
-            TypeError
+            TypeError,
+            AttributeError,
         ) as e:
 
             result.failed.append(

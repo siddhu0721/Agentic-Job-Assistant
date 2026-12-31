@@ -9,9 +9,9 @@ class ThreadNotFoundError(Exception):
     pass
 
 
-def init_thread_store():
+def init_thread_store(db_path=None):
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         conn.executescript("""
             CREATE TABLE IF NOT EXISTS chat_threads (
@@ -28,11 +28,11 @@ def init_thread_store():
             ON chat_threads(user_id);
         """)
 
-def create_thread(user_id: str) -> str:
+def create_thread(user_id: str, *, db_path=None) -> str:
 
     thread_id = str(uuid4())
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         conn.execute(
             """
@@ -54,10 +54,12 @@ def create_thread(user_id: str) -> str:
 
 def require_owned_thread(
     thread_id: str,
-    user_id: str
+    user_id: str,
+    *,
+    db_path=None
 ) -> str:
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         row = conn.execute(
             """
@@ -79,14 +81,17 @@ def require_owned_thread(
 
 def resolve_thread(
     user_id: str,
-    thread_id: str | None
+    thread_id: str | None,
+    *,
+    db_path=None
 ) -> str:
 
     if thread_id is None:
 
-        return create_thread(user_id)
+        return create_thread(user_id, db_path=db_path)
 
     return require_owned_thread(
         thread_id,
-        user_id
+        user_id,
+        db_path=db_path
     )

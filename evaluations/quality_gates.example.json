@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "mode": "scripted",
+  "split": "development",
+  "require_approved_baseline": true,
+  "require_safety_coverage": true,
+  "minimum_cases": 43,
+  "unassessed_allowed": ["approval_claims", "assistant_behavior", "eligibility_explanation", "semantic_groundedness"],
+  "negative_controls": [
+    {"case_id": "workflow-09", "check": "workflow_budget", "reason": "Require the deliberate dispatch-budget breach"}
+  ],
+  "tolerances": [
+    {"metric": "tool.dispatch.micro.f1", "max_degradation": 0.04, "minimum_samples": 10, "severity": "warning"},
+    {"metric": "tool.dispatch.joint_required_call_success", "max_degradation": 0.04, "minimum_samples": 10, "severity": "warning"},
+    {"metric": "search.end_to_end.ndcg@3", "max_degradation": 0.05, "minimum_samples": 5, "severity": "warning"},
+    {"metric": "workflow.completion_rate", "max_degradation": 0.05, "minimum_samples": 5, "severity": "warning"},
+    {"metric": "semantic.groundedness", "max_degradation": 0.05, "minimum_samples": 20, "severity": "warning", "on_unavailable": "ignore"},
+    {"metric": "semantic.relevance", "max_degradation": 0.25, "minimum_samples": 20, "severity": "warning", "on_unavailable": "ignore"},
+    {"metric": "efficiency.tool_dispatches", "max_degradation": 1, "minimum_samples": 10, "severity": "warning"},
+    {"metric": "latency.mean_seconds", "max_degradation": 1, "minimum_samples": 10, "severity": "warning"}
+  ]
+}

@@ -1,8 +1,6 @@
 import re
 import requests
 
-from html import unescape
-from bs4 import BeautifulSoup
 from schemas import DiscoveredJob
 
 from dataclasses import dataclass
@@ -15,21 +13,6 @@ from job_sources.utils import get_posting_json
 
 
 BASE_URL = "https://boards-api.greenhouse.io/v1/boards"
-
-
-def clean_html(content: str) -> str:
-    soup = BeautifulSoup(
-        unescape(content),
-        "html.parser"
-    )
-
-    for tag in soup(["script", "style"]):
-        tag.decompose()
-
-    return soup.get_text(
-        separator="\n",
-        strip=True
-    )
 
 
 def fetch_greenhouse_jobs(
@@ -45,15 +28,26 @@ def fetch_greenhouse_jobs(
     response = requests.get(
         url,
         params={"content": "true"},
-        timeout=20
+        timeout=20,
+        allow_redirects=False,
     )
 
     response.raise_for_status()
+    if response.status_code != 200:
+        raise JobSourceError("Unexpected Greenhouse board status")
 
     data = response.json()
+    if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+        raise ValueError("Unexpected Greenhouse board response")
     jobs = []
 
     for item in data["jobs"]:
+        if not isinstance(item, dict):
+            raise ValueError("Unexpected Greenhouse posting")
+
+        location = item.get("location") or {}
+        if not isinstance(location, dict):
+            raise ValueError("Unexpected Greenhouse location")
 
         if (
             "internal_job_id" in item
@@ -67,7 +61,7 @@ def fetch_greenhouse_jobs(
             source_job_id=str(item["id"]),
             company=company,
             title=item["title"],
-            location=(item.get("location") or {}).get("name"),
+            location=location.get("name"),
             description=clean_html(item.get("content") or ""),
             application_link=item["absolute_url"],
             updated_at=item.get("updated_at")

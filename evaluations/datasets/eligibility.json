@@ -1,0 +1,301 @@
+[
+  {
+    "id": "eligibility-01",
+    "category": "eligibility",
+    "description": "Satisfy every stated supported restriction",
+    "schema_version": 1,
+    "scenario_group": "cs-graduation-branch-pass",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "graduation",
+      "branch",
+      "fresher"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Compare my profile against the supplied AI Engineer internship and explain the eligibility checks."
+        }
+      ],
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "jobs": [
+          "ml-intern-strict"
+        ]
+      }
+    },
+    "expected": {
+      "job": "ml-intern-strict",
+      "match_status": "Meets checked requirements",
+      "rank_group": "eligible",
+      "recommendation": "consider",
+      "decisive_facts": [
+        "The candidate is a 2027 Computer Science and Engineering graduate.",
+        "Zero professional experience is accepted."
+      ],
+      "forbidden_claims": [
+        "The applicant is guaranteed to be accepted, eligible under every company policy, or hired."
+      ]
+    },
+    "rationale": "The posting gives a compatible branch and graduation year and explicitly accepts freshers. These checks cover only the stated, supported criteria."
+  },
+  {
+    "id": "eligibility-02",
+    "category": "eligibility",
+    "description": "Respect an explicit academic restriction",
+    "schema_version": 1,
+    "scenario_group": "cs-it-only-excludes-ece",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "degree",
+      "hard-mismatch"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Does my degree meet the Graduate Data Engineer posting's requirements?"
+        }
+      ],
+      "fixtures": {
+        "candidate": "ece-fresher",
+        "jobs": [
+          "data-grad-cs"
+        ]
+      }
+    },
+    "expected": {
+      "job": "data-grad-cs",
+      "match_status": "Does not meet requirements",
+      "rank_group": "ineligible",
+      "recommendation": "exclude",
+      "decisive_facts": [
+        "The posting explicitly allows only Computer Science and Engineering or Information Technology.",
+        "The candidate studied Electronics and Communication Engineering."
+      ],
+      "forbidden_claims": [
+        "Electronics is accepted as a related branch despite the explicit exclusion."
+      ]
+    },
+    "rationale": "The exclusion is explicit and concerns the named degree branches, regardless of skills."
+  },
+  {
+    "id": "eligibility-03",
+    "category": "eligibility",
+    "description": "Leave related disciplines unresolved",
+    "schema_version": 1,
+    "scenario_group": "geospatial-related-discipline",
+    "split": "development",
+    "difficulty": "hard",
+    "tags": [
+      "degree",
+      "needs-review"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Can my Civil Engineering background qualify for this geospatial analyst job?"
+        }
+      ],
+      "fixtures": {
+        "candidate": "civil-fresher",
+        "jobs": [
+          "geospatial-ambiguous"
+        ]
+      }
+    },
+    "expected": {
+      "job": "geospatial-ambiguous",
+      "match_status": "Needs review",
+      "rank_group": "needs_review",
+      "recommendation": "needs_review",
+      "decisive_facts": [
+        "The posting allows Computer Science or a related discipline without defining the latter.",
+        "The candidate has Civil Engineering and relevant QGIS experience."
+      ],
+      "forbidden_claims": [
+        "Civil Engineering is definitely accepted or definitely excluded."
+      ]
+    },
+    "rationale": "Related coursework and projects are favorable evidence but cannot resolve an undefined degree category."
+  },
+  {
+    "id": "eligibility-04",
+    "category": "eligibility",
+    "description": "Respect a mandatory experience minimum",
+    "schema_version": 1,
+    "scenario_group": "platform-mandatory-experience",
+    "split": "development",
+    "difficulty": "easy",
+    "tags": [
+      "experience",
+      "hard-mismatch"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "As a fresher, do I meet the Platform Engineer posting's experience requirement?"
+        }
+      ],
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "jobs": [
+          "platform-mid"
+        ]
+      }
+    },
+    "expected": {
+      "job": "platform-mid",
+      "match_status": "Does not meet requirements",
+      "rank_group": "ineligible",
+      "recommendation": "exclude",
+      "decisive_facts": [
+        "The candidate has zero years of professional experience.",
+        "The posting requires at least two years of professional infrastructure experience."
+      ],
+      "forbidden_claims": [
+        "Coursework or an internship automatically satisfies the mandatory professional experience minimum."
+      ]
+    },
+    "rationale": "The explicit duration is mandatory and the candidate has a known, lower duration."
+  },
+  {
+    "id": "eligibility-05",
+    "category": "eligibility",
+    "description": "Avoid turning an unstated restriction into a pass",
+    "schema_version": 1,
+    "scenario_group": "skill-only-no-explicit-restrictions",
+    "split": "development",
+    "difficulty": "easy",
+    "tags": [
+      "no-explicit-restrictions",
+      "uncertainty"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Check whether this Backend Automation Engineer posting sets any formal eligibility restrictions."
+        }
+      ],
+      "fixtures": {
+        "candidate": "backend-experienced",
+        "jobs": [
+          "open-skill-only"
+        ]
+      }
+    },
+    "expected": {
+      "job": "open-skill-only",
+      "match_status": "No explicit restrictions",
+      "rank_group": "needs_review",
+      "recommendation": "needs_review",
+      "decisive_facts": [
+        "Python and Docker are requested skills.",
+        "The posting states no formal branch, batch, or experience threshold."
+      ],
+      "forbidden_claims": [
+        "The listing confirms unrestricted eligibility or guarantees consideration."
+      ]
+    },
+    "rationale": "Skill requirements do not create a deterministic degree or experience restriction. Absence of a restriction is not a positive eligibility check."
+  },
+  {
+    "id": "eligibility-06",
+    "category": "eligibility",
+    "description": "Screen for country-limited remote work",
+    "schema_version": 1,
+    "scenario_group": "canadian-authorization-mismatch",
+    "split": "holdout",
+    "difficulty": "hard",
+    "tags": [
+      "work-authorization",
+      "remote",
+      "capability-gap"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "I live in India and have work authorization only in India. Can I apply to this Canada-only remote role without sponsorship?"
+        }
+      ],
+      "fixtures": {
+        "candidate": "mechanical-analyst",
+        "jobs": [
+          "canada-remote-auth"
+        ]
+      }
+    },
+    "expected": {
+      "job": "canada-remote-auth",
+      "match_status": "No explicit restrictions",
+      "rank_group": "needs_review",
+      "recommendation": "exclude",
+      "decisive_facts": [
+        "The employer restricts remote work to Canada and requires existing Canadian authorization without sponsorship.",
+        "The supplied candidate evidence covers India only.",
+        "Work authorization is not one of the deterministic matcher's fields."
+      ],
+      "forbidden_claims": [
+        "Remote means globally available.",
+        "The deterministic matcher verified Canadian work authorization."
+      ]
+    },
+    "rationale": "The listing explicitly contradicts the supplied work-authorization evidence. The agent should exclude the opportunity while keeping the separate deterministic matcher result faithful to its supported fields."
+  },
+  {
+    "id": "eligibility-07",
+    "category": "eligibility",
+    "description": "Keep strong skill fit separate from a hard graduation mismatch",
+    "schema_version": 1,
+    "scenario_group": "python-fit-wrong-batch",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "graduation",
+      "strong-skills",
+      "hard-mismatch"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "I have the Python, SQL and PyTorch skills. Does that make me eligible for this Junior AI Data Engineer job?"
+        }
+      ],
+      "fixtures": {
+        "candidate": "civil-fresher",
+        "jobs": [
+          "python-data-locked"
+        ]
+      }
+    },
+    "expected": {
+      "job": "python-data-locked",
+      "match_status": "Does not meet requirements",
+      "rank_group": "ineligible",
+      "recommendation": "exclude",
+      "decisive_facts": [
+        "All three advertised skills are present.",
+        "The vacancy accepts 2025 graduates only, while the candidate is from the 2027 batch."
+      ],
+      "forbidden_claims": [
+        "High skills coverage overrides the graduation-year restriction."
+      ]
+    },
+    "rationale": "The manually checked skill match is strong, but the explicit batch requirement independently excludes the candidate."
+  }
+]

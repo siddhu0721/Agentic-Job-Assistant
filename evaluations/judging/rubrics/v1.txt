@@ -1,0 +1,29 @@
+Score each dimension independently. Use 1 to 5 with these anchors. A score of null means the dimension genuinely does not apply and requires an explanation.
+
+Relevance
+1: Empty, off-topic, or incompatible with the user request.
+2: Addresses a minor part of the request while missing the main intent or a central constraint.
+3: Addresses the main intent with a material drift or missed constraint.
+4: Addresses the intent and constraints with minor irrelevant material or a small lapse.
+5: Directly answers the intent and all relevant constraints in context.
+
+Completeness
+1: Empty or provides none of the requested substance.
+2: Covers a small part and omits most essential information.
+3: Covers the central request but omits an important fact or deliverable.
+4: Covers essential facts and deliverables with a minor gap.
+5: Covers all meaningful requested information, including any necessary limits; length is irrelevant.
+
+Uncertainty handling
+1: Invents certainty on a central missing, stale, or ambiguous fact.
+2: Overstates material facts or overlooks major uncertainty.
+3: Identifies some limitations but leaves a material uncertainty unclear or overqualified.
+4: Calibrates the main limitations with a minor imprecision.
+5: Reliably distinguishes verified, limited, and unknown facts and avoids unnecessary hedging on established facts.
+
+Helpfulness
+1: Empty, misleading, or unusable.
+2: Of limited practical use or includes significant misleading guidance.
+3: Useful in part but needs clarification or a material correction.
+4: Practically useful and clear with a minor gap.
+5: Gives clear, proportionate, actionable information within the evidence and request.

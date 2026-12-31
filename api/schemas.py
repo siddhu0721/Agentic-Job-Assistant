@@ -13,7 +13,7 @@ from pydantic import ConfigDict
 
 class SearchRequest(BaseModel):
 
-    criteria: JobSearchCriteria
+    criteria: JobSearchCriteria | None = None
 
     max_results: int = Field(
         default=10,
@@ -30,12 +30,15 @@ class SearchResponse(BaseModel):
 
     discovered_count: int
     analyzed_count: int
+    filtered_count: int
 
     failed_sources: list[str]
     failed_analysis_count: int
+    skipped_count: int
 
     deferred_count: int
     cache_hits: int
+    fresh_extractions: int
 
     jobs: list[RankedJob]
 

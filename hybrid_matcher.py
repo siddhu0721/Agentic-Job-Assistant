@@ -10,9 +10,9 @@ from prompts import match_advice_prompt
 @lru_cache(maxsize=1)
 def get_advice_chain():
 
-    from llm import model
+    from llm import get_model
 
-    return match_advice_prompt | model.with_structured_output(
+    return match_advice_prompt | get_model().with_structured_output(
         MatchAdvice,
         method="json_schema"
     )

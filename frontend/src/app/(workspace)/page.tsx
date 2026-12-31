@@ -1,5 +1,7 @@
 "use client";
 
+import { ChatMarkdown } from "@/components/ChatMarkdown";
+
 import {
   useState,
   useEffect,
@@ -8,6 +10,7 @@ import {
 } from "react";
 
 import ApprovalPanel from "@/components/ApprovalPanel";
+import { useAuth } from "@/contexts/AuthProvider";
 
 import {
   ApiError,
@@ -20,9 +23,9 @@ import type {
   ProgressEvent,
 } from "@/lib/types";
 
-const STORAGE_KEY = "job-agent-thread-id";
-
 export default function Home() {
+  const { user } = useAuth();
+  const storageKey = `job-agent-thread-id:${user?.id}`;
   const [chat, setChat] =
     useState<ChatResponse | null>(null);
 
@@ -41,16 +44,21 @@ export default function Home() {
   const [progress, setProgress] =
     useState<ProgressEvent | null>(null);
 
-  const running = useRef(false);
+  const activeRequest = useRef<AbortController | null>(null);
+
+  useEffect(() => () => {
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+  }, []);
 
   const clearThread = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(storageKey);
     setChat(null);
     setThreadId(null);
     setPending("");
     setProgress(null);
     setNeedsSync(false);
-  }, []);
+  }, [storageKey]);
 
   const applyState = useCallback(
     (next: ChatResponse) => {
@@ -60,11 +68,11 @@ export default function Home() {
       setNeedsSync(false);
 
       localStorage.setItem(
-        STORAGE_KEY,
+        storageKey,
         next.thread_id
       );
     },
-    []
+    [storageKey]
   );
 
   useEffect(() => {
@@ -72,7 +80,7 @@ export default function Home() {
 
     async function restore() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const saved = localStorage.getItem(storageKey);
         if (saved) {
           setThreadId(saved);
 
@@ -92,7 +100,9 @@ export default function Home() {
             setError("Saved conversation was not found.");
           } else {
             setNeedsSync(true);
-            setError("Could not restore conversation.");
+            setError(err instanceof ApiError && err.status === 409
+              ? "The conversation is still running. Try recovering it shortly."
+              : "Could not restore conversation.");
           }
         }
       } finally {
@@ -105,16 +115,17 @@ export default function Home() {
     void restore();
 
     return () => controller.abort();
-  }, [applyState, clearThread]);
+  }, [applyState, clearThread, storageKey]);
 
   async function execute(
     path: string,
     body: object,
     draft?: string
   ) {
-    if (running.current) return;
+    if (activeRequest.current) return;
 
-    running.current = true;
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setBusy(true);
     setError("");
     setProgress(null);
@@ -125,6 +136,7 @@ export default function Home() {
         path,
         body,
         (notice) => {
+          if (controller.signal.aborted) return;
           if (notice.type === "started") {
             const id = notice.data.thread_id;
             canRecover = true;
@@ -132,17 +144,19 @@ export default function Home() {
             setThreadId(id);
 
             localStorage.setItem(
-              STORAGE_KEY,
+              storageKey,
               id
             );
           } else {
             setProgress(notice.data);
           }
-        }
+        },
+        controller.signal,
       );
 
-      applyState(state);
+      if (activeRequest.current === controller) applyState(state);
     } catch (err) {
+      if (activeRequest.current !== controller) return;
       const missingThread = err instanceof ApiError && err.status === 404;
       if (missingThread) {
         clearThread();
@@ -156,19 +170,24 @@ export default function Home() {
       }
 
       setError(
-        err instanceof Error
+        controller.signal.aborted
+          ? "Stopped waiting. Check conversation history before sending again."
+          : err instanceof Error
           ? err.message
           : "Execution failed"
       );
     } finally {
-      setBusy(false);
-      running.current = false;
+      if (activeRequest.current === controller) {
+        setBusy(false);
+        activeRequest.current = null;
+      }
     }
   }
 
   async function sendMessage() {
     if (
       !message.trim() ||
+      activeRequest.current ||
       busy ||
       loading ||
       needsSync ||
@@ -208,26 +227,31 @@ export default function Home() {
   }
 
   async function recoverHistory() {
-    if (!threadId || running.current) return;
+    if (!threadId || activeRequest.current) return;
 
-    running.current = true;
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setBusy(true);
     setError("");
 
     try {
-      applyState(await getHistory(threadId));
+      const state = await getHistory(threadId, controller.signal);
+      if (activeRequest.current === controller) applyState(state);
     } catch (err) {
+      if (activeRequest.current !== controller) return;
       if (err instanceof ApiError && err.status === 404) {
         clearThread();
         if (pending) setMessage(pending);
         setError("Saved conversation was not found.");
       } else {
-        setError("Conversation recovery failed.");
+        setError(err instanceof Error ? err.message : "Conversation recovery failed.");
         setNeedsSync(true);
       }
     } finally {
-      setBusy(false);
-      running.current = false;
+      if (activeRequest.current === controller) {
+        setBusy(false);
+        activeRequest.current = null;
+      }
     }
   }
 
@@ -298,7 +322,7 @@ export default function Home() {
                     : "bg-slate-100"
                 }`}
               >
-                {msg.content}
+                {msg.role === "assistant" ? <ChatMarkdown content={msg.content} /> : msg.content}
               </div>
             </div>
           ))}
@@ -319,6 +343,10 @@ export default function Home() {
                   ? `${progress.stage}: ${progress.status}`
                   : "Agent is working..."}
               </p>
+              <button type="button" className="mt-2 text-sm underline"
+                onClick={() => activeRequest.current?.abort()}>
+                Stop waiting
+              </button>
 
               {progress?.total !== undefined &&
                 progress.completed !== undefined && (

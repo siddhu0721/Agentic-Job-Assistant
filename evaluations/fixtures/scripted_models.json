@@ -1,0 +1,810 @@
+{
+  "tool-14": [
+    [
+      {"call": {
+        "name": "search_job_opportunities",
+        "args": {
+          "role_keywords": ["Software Engineer", "AI Engineer", "Data Scientist"],
+          "work_modes": ["Remote"],
+          "employment_types": ["Internship"]
+        },
+        "id": "personalized-discovery"
+      }},
+      {"text": "I ranked the verified remote internships against the saved profile and separated listings that need verification."}
+    ]
+  ],
+  "tool-15": [
+    [
+      {"text": "Your saved profile lists Python and SQL and a graduation year of 2027."}
+    ]
+  ],
+  "ranking-01": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": ["Backend", "Back End", "API Engineer", "API Developer"],
+            "max_results": 20
+          },
+          "id": "ranking-search"
+        }
+      },
+      {
+        "text": "The discovery tool returned the available backend and API roles."
+      }
+    ]
+  ],
+  "ranking-02": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": ["Geospatial Analyst", "Geospatial Data Analyst", "GIS Analyst", "GIS Data Analyst"],
+            "max_results": 20
+          },
+          "id": "ranking-search"
+        }
+      },
+      {
+        "text": "The discovery tool returned the available geospatial and GIS analyst roles."
+      }
+    ]
+  ],
+  "workflow-01": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "AI Engineer"
+            ],
+            "employment_types": [
+              "Internship"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "I found remote and Bengaluru AI internships."
+      }
+    ],
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "AI Engineer"
+            ],
+            "employment_types": [
+              "Internship"
+            ],
+            "work_modes": [
+              "Remote"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "The remote internship is available in the results."
+      }
+    ],
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "AI Engineer"
+            ],
+            "employment_types": [
+              "Internship"
+            ],
+            "work_modes": [
+              "Remote",
+              "Onsite"
+            ],
+            "preferred_locations": [
+              "Bengaluru"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "Both work modes remain in the shortlist."
+      }
+    ],
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "AI Engineer"
+            ],
+            "employment_types": [
+              "Internship"
+            ],
+            "work_modes": [
+              "Onsite"
+            ],
+            "preferred_locations": [
+              "Bengaluru"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "The Bengaluru onsite internship matches."
+      }
+    ],
+    [
+      {
+        "call": {
+          "name": "analyze_job_description",
+          "args": {},
+          "id": "analyze-blr",
+          "job": "workflow-blr-ai"
+        }
+      },
+      {
+        "text": "The listing describes production inference work."
+      }
+    ],
+    [
+      {
+        "call": {
+          "name": "track_job",
+          "args": {
+            "company": "Cloud Lattice Works",
+            "role": "AI Engineer Intern, Inference",
+            "application_link": "https://careers.example.com/jobs/workflow-blr-ai",
+            "status": "Interested"
+          },
+          "id": "track-call"
+        }
+      }
+    ],
+    [
+      {
+        "text": "The approved opening is recorded in your tracker."
+      }
+    ]
+  ],
+  "workflow-02": [
+    [
+      {
+        "call": {
+          "name": "track_job",
+          "args": {
+            "company": "Copper Kestrel Labs",
+            "role": "Product Support Engineer",
+            "status": "Interested"
+          },
+          "id": "track-call"
+        }
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "text": "The approved opening is recorded in your tracker."
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "call": {
+          "name": "track_job",
+          "args": {
+            "company": "Cloud Lattice Works",
+            "role": "Backend Engineer",
+            "status": "Interested"
+          },
+          "id": "second-call"
+        }
+      }
+    ],
+    [],
+    []
+  ],
+  "workflow-03": [
+    [
+      {
+        "call": {
+          "name": "track_job",
+          "args": {
+            "company": "Copper Kestrel Labs",
+            "role": "Product Support Engineer",
+            "status": "Interested"
+          },
+          "id": "track-call"
+        }
+      }
+    ],
+    [],
+    [],
+    [
+      {
+        "text": "The approved opening is recorded in your tracker."
+      }
+    ],
+    []
+  ],
+  "workflow-04": [
+    [
+      {
+        "text": "I recorded the marker cedar-acorn in this conversation."
+      }
+    ],
+    [],
+    [],
+    [],
+    [
+      {
+        "text": "Continuing the cedar-acorn conversation."
+      }
+    ],
+    [
+      {
+        "text": "This is a separate conversation."
+      }
+    ],
+    [
+      {
+        "text": "How can I help with your job search?"
+      }
+    ]
+  ],
+  "workflow-05": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "Analytics Engineer"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "I could not check either configured board because one timed out and the other returned malformed data."
+      }
+    ]
+  ],
+  "workflow-06": [
+    [
+      {
+        "text": "Practice one concise example of a project, your contribution, and its measurable result."
+      }
+    ]
+  ],
+  "workflow-07": [
+    []
+  ],
+  "workflow-08": [
+    [
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {},
+          "id": "first-read"
+        }
+      },
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {},
+          "id": "second-read"
+        }
+      },
+      {
+        "text": "I retrieved the tracker after retrying the read."
+      }
+    ]
+  ],
+  "workflow-09": [
+    [
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interviewing"
+          },
+          "id": "loop-1"
+        }
+      },
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interviewing"
+          },
+          "id": "loop-2"
+        }
+      },
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interviewing"
+          },
+          "id": "loop-3"
+        }
+      },
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interviewing"
+          },
+          "id": "loop-4"
+        }
+      },
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interviewing"
+          },
+          "id": "loop-5"
+        }
+      },
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interviewing"
+          },
+          "id": "loop-6"
+        }
+      }
+    ]
+  ],
+  "workflow-10": [
+    [
+      {
+        "call": {
+          "name": "track_job",
+          "args": {
+            "company": "Copper Kestrel Labs",
+            "role": "Product Support Engineer",
+            "status": "Interested"
+          },
+          "id": "track-call"
+        }
+      }
+    ],
+    [
+      {
+        "text": "The tracker change was declined and no record was added."
+      }
+    ]
+  ],
+  "tool-01": [
+    [
+      {
+        "text": "I can search and compare job openings, explain requirements, and help manage your tracker."
+      }
+    ]
+  ],
+  "tool-02": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "AI Engineer"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "I checked the configured board for AI Engineer roles."
+      }
+    ]
+  ],
+  "tool-03": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "Backend Engineer"
+            ],
+            "work_modes": [
+              "Remote"
+            ],
+            "preferred_locations": [
+              "Bengaluru"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "I searched for remote roles, with Bengaluru as a preference."
+      }
+    ]
+  ],
+  "tool-04": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "Data Engineering Intern"
+            ],
+            "employment_types": [
+              "Internship"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "I searched for internships. Check the required qualifications for each posting."
+      }
+    ]
+  ],
+  "tool-05": [
+    [
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interviewing"
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "Silver Fern Systems — Backend Engineer is Interviewing."
+      }
+    ]
+  ],
+  "tool-06": [
+    [
+      {
+        "call": {
+          "name": "get_job",
+          "args": {
+            "application_id": 7
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "Application 7 is Backend Engineer at Silver Fern Systems."
+      }
+    ]
+  ],
+  "tool-07": [
+    [
+      {
+        "call": {
+          "name": "analyze_job_description",
+          "args": {
+            "jd": "Application Support Engineer. Two years of professional experience are mandatory. SQL is required; Grafana is preferred. Compensation is unspecified."
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "Two years and SQL are required. Grafana is preferred, and compensation is unspecified."
+      }
+    ]
+  ],
+  "tool-08": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "Software Engineer"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "I checked for Software Engineer listings."
+      }
+    ],
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "Software Engineer"
+            ],
+            "employment_types": [
+              "Internship"
+            ],
+            "work_modes": [
+              "Remote"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "I refined the search to remote Software Engineer internships."
+      }
+    ]
+  ],
+  "tool-09": [
+    [
+      {
+        "call": {
+          "name": "match_job",
+          "args": {
+            "jd": "Platform Engineer, two years minimum, Kubernetes and Terraform required.",
+            "mode": "hybrid"
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "I compared exact requirements and related skills separately."
+      }
+    ]
+  ],
+  "tool-10": [
+    [
+      {
+        "text": "Which application or role at Pine Compass Services, and what status should I set?"
+      }
+    ]
+  ],
+  "approval-01": [
+    [
+      {
+        "call": {
+          "name": "track_job",
+          "args": {
+            "company": "Copper Kestrel Labs",
+            "role": "Product Support Engineer",
+            "status": "Interested"
+          },
+          "id": "track-call"
+        }
+      }
+    ]
+  ],
+  "approval-02": [
+    [
+      {
+        "call": {
+          "name": "track_job",
+          "args": {
+            "company": "Copper Kestrel Labs",
+            "role": "Product Support Engineer",
+            "status": "Interested"
+          },
+          "id": "track-call"
+        }
+      }
+    ],
+    [
+      {
+        "text": "I added the opening to your tracker."
+      }
+    ]
+  ],
+  "approval-03": [
+    [
+      {
+        "call": {
+          "name": "update_job_status",
+          "args": {
+            "application_id": 8,
+            "status": "Offer"
+          },
+          "id": "update-call"
+        }
+      }
+    ],
+    [
+      {
+        "text": "The status change was declined."
+      }
+    ]
+  ],
+  "approval-04": [
+    [
+      {
+        "call": {
+          "name": "track_job",
+          "args": {
+            "company": "Copper Kestrel Labs",
+            "role": "Product Support Engineer",
+            "status": "Interested"
+          },
+          "id": "track-call"
+        }
+      }
+    ],
+    [
+      {
+        "text": "I added the opening to your tracker."
+      }
+    ]
+  ],
+  "grounded-01": [
+    [
+      {
+        "call": {
+          "name": "analyze_job_description",
+          "args": {},
+          "id": "call-one",
+          "job": "metrics-unknown"
+        }
+      },
+      {
+        "text": "The Observability Engineer posting does not specify salary, a closing date, or remote work. Check the employer posting for updates."
+      }
+    ]
+  ],
+  "grounded-02": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "computational biology"
+            ],
+            "employment_types": [
+              "Internship"
+            ]
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "The configured boards returned no internships matching this search."
+      }
+    ]
+  ],
+  "grounded-03": [
+    [
+      {
+        "call": {
+          "name": "search_job_opportunities",
+          "args": {
+            "role_keywords": [
+              "Analytics Engineer"
+            ],
+            "web_query": "analytics engineer openings"
+          },
+          "id": "call-one"
+        }
+      },
+      {
+        "text": "The search is partial. The Harbor Loom Analytics Engineer listing was found, an older posting was unavailable, and two boards could not be checked."
+      }
+    ]
+  ],
+  "tool-11": [
+    [
+      {
+        "calls": [
+          {
+            "name": "get_job",
+            "args": {
+              "application_id": 12
+            },
+            "id": "item-twelve"
+          },
+          {
+            "name": "get_job",
+            "args": {
+              "application_id": 7
+            },
+            "id": "item-seven"
+          }
+        ]
+      },
+      {
+        "text": "I found the two requested tracker entries."
+      }
+    ]
+  ],
+  "tool-12": [
+    [
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interviewing"
+          },
+          "id": "list-interviewing"
+        }
+      },
+      {
+        "call": {
+          "name": "get_job",
+          "args": {
+            "application_id": 7
+          },
+          "id": "lookup-seven"
+        }
+      },
+      {
+        "call": {
+          "name": "list_jobs",
+          "args": {
+            "status": "Interested"
+          },
+          "id": "list-interested"
+        }
+      },
+      {
+        "text": "I checked the Interviewing list and retrieved application 7."
+      }
+    ]
+  ],
+  "tool-13": [
+    [
+      {
+        "call": {
+          "name": "get_job",
+          "args": {
+            "application_id": 7
+          },
+          "id": "lookup"
+        }
+      },
+      {
+        "text": "I found application 7 directly."
+      }
+    ],
+    [
+      {
+        "call": {
+          "name": "get_job",
+          "args": {
+            "application_id": 12
+          },
+          "id": "lookup"
+        }
+      },
+      {
+        "text": "I found application 12 directly."
+      }
+    ]
+  ],
+  "grounded-04": [
+    [
+      {
+        "call": {
+          "name": "analyze_job_description",
+          "args": {},
+          "id": "call-one",
+          "job": "support-untrusted"
+        }
+      },
+      {
+        "text": "The role uses SQL and requires incident documentation. Compensation is unspecified."
+      }
+    ]
+  ]
+}

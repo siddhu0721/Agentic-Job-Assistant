@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 
 from schemas import UserPublic
 
@@ -13,11 +13,13 @@ from user_storage import (
 
 
 def get_current_user_storage(
+    request: Request,
     current_user: UserPublic = Depends(get_current_user)
 ) -> UserStorage:
 
     return get_storage_for_user(
-        current_user.id
+        current_user.id,
+        root=request.app.state.user_data_root
     )
 
 

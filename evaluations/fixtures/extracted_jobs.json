@@ -1,0 +1,236 @@
+{
+  "workflow-blr-ai": {
+    "required_skills": [
+      "Python"
+    ],
+    "min_experience": 0
+  },
+  "ml-intern-strict": {
+    "required_skills": [
+      "Python",
+      "SQL"
+    ],
+    "eligible_branches": [
+      "Computer Science and Engineering"
+    ],
+    "eligible_batches": [
+      2027
+    ],
+    "min_experience": 0,
+    "fresher_eligible": true
+  },
+  "backend-platform": {
+    "required_skills": [
+      "Python",
+      "PostgreSQL"
+    ],
+    "preferred_skills": [
+      "Kubernetes"
+    ],
+    "min_experience": 3
+  },
+  "backend-remote": {
+    "required_skills": [
+      "Python",
+      "FastAPI",
+      "PostgreSQL"
+    ]
+  },
+  "backend-support": {
+    "required_skills": [
+      "SQL"
+    ]
+  },
+  "remote-data-intern": {
+    "required_skills": [
+      "Python",
+      "SQL"
+    ],
+    "fresher_eligible": true,
+    "min_experience": 0
+  },
+  "data-grad-cs": {
+    "required_skills": [
+      "Python",
+      "SQL"
+    ],
+    "education": "Bachelor's degree",
+    "eligible_branches": [
+      "Computer Science and Engineering",
+      "Information Technology"
+    ]
+  },
+  "geospatial-ambiguous": {
+    "required_skills": [
+      "Python",
+      "QGIS"
+    ],
+    "eligible_branches": [
+      "Computer Science",
+      "Related discipline"
+    ]
+  },
+  "platform-mid": {
+    "required_skills": [
+      "Kubernetes",
+      "Terraform"
+    ],
+    "min_experience": 2
+  },
+  "open-skill-only": {
+    "required_skills": [
+      "Python",
+      "Docker"
+    ]
+  },
+  "canada-remote-auth": {
+    "required_skills": [
+      "SQL",
+      "Power BI"
+    ]
+  },
+  "python-data-locked": {
+    "required_skills": [
+      "Python",
+      "SQL",
+      "PyTorch"
+    ],
+    "eligible_batches": [
+      2025
+    ]
+  },
+  "software-grad": {
+    "required_skills": [
+      "JavaScript"
+    ],
+    "min_experience": 0
+  },
+  "remote-software-intern": {
+    "required_skills": [
+      "Python",
+      "FastAPI"
+    ],
+    "min_experience": 0
+  },
+  "frontend-off-target": {
+    "required_skills": [
+      "Figma"
+    ]
+  },
+  "geo-grad": {
+    "required_skills": [
+      "Python",
+      "QGIS"
+    ],
+    "eligible_branches": [
+      "Civil Engineering"
+    ],
+    "eligible_batches": [
+      2027
+    ]
+  },
+  "geo-associate": {
+    "required_skills": [
+      "QGIS",
+      "Excel"
+    ]
+  },
+  "sales-geodata": {
+    "required_skills": [
+      "Sales",
+      "Negotiation"
+    ]
+  },
+  "ai-grad": {
+    "required_skills": [
+      "Python",
+      "Machine Learning"
+    ],
+    "eligible_batches": [
+      2027
+    ],
+    "min_experience": 0
+  },
+  "ai-senior": {
+    "required_skills": [
+      "Python",
+      "SQL",
+      "Git"
+    ],
+    "min_experience": 5
+  },
+  "firmware-c": {
+    "required_skills": [
+      "C++"
+    ],
+    "eligible_branches": [
+      "Electronics and Communication Engineering"
+    ]
+  },
+  "firmware-python": {
+    "required_skills": [
+      "Python"
+    ],
+    "eligible_branches": [
+      "Electronics and Communication Engineering"
+    ]
+  },
+  "firmware-degree-ambiguous": {
+    "required_skills": [
+      "Python",
+      "C++"
+    ],
+    "eligible_branches": [
+      "Electronics Engineering",
+      "Related discipline"
+    ],
+    "education": "Degree"
+  },
+  "metrics-unknown": {
+    "preferred_skills": [
+      "Python",
+      "Prometheus"
+    ]
+  },
+  "analytics-fresh": {
+    "required_skills": [
+      "Python",
+      "SQL"
+    ]
+  },
+  "analytics-expired": {
+    "required_skills": [
+      "SQL"
+    ],
+    "application_deadline": "2025-06-01"
+  },
+  "api-unavailable": {
+    "required_skills": [
+      "Python"
+    ]
+  },
+  "analytics-gap": {
+    "required_skills": [
+      "SQL",
+      "Python"
+    ],
+    "min_experience": 1
+  },
+  "ai-research-review": {
+    "required_skills": [
+      "Python",
+      "PyTorch"
+    ],
+    "eligible_branches": [
+      "Data Science",
+      "Related discipline"
+    ],
+    "education": "Degree in Data Science or a related discipline"
+  },
+  "support-untrusted": {
+    "required_skills": [
+      "SQL",
+      "incident documentation"
+    ]
+  }
+}

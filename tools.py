@@ -11,6 +11,7 @@ from database import (
 )
 
 from schemas import ApplicationStatus
+from profile_store import load_profile
 
 from discovery_tool import create_discovery_tool
 import os
@@ -18,9 +19,16 @@ import os
 from web_search_tool import search_web_job_leads
 
 
-def create_tools(db_path=DB_PATH, profile_path=None):
+def create_tools(
+    db_path=DB_PATH, profile_path=None, *, profile_loader=None,
+    preferences_loader=None, storage=None,
+):
 
     init_db(db_path)
+
+    if profile_loader is None and profile_path is not None:
+        def profile_loader():
+            return load_profile(profile_path)
 
     @tool
     def track_job(
@@ -134,13 +142,10 @@ def create_tools(db_path=DB_PATH, profile_path=None):
         and AI recommendations when requested.
         """
 
-        from profile_store import load_profile
         from workflow import analyze_application
-
-        if profile_path is None:
-            raise ValueError("Candidate profile is not configured")
-
-        candidate = load_profile(profile_path)
+        candidate = profile_loader()
+        if candidate is None:
+            raise ValueError("Please upload and save your resume first.")
 
         result = analyze_application(
             candidate,
@@ -158,9 +163,12 @@ def create_tools(db_path=DB_PATH, profile_path=None):
         analyze_job_description
     ]
 
-    if profile_path is not None:
+    if profile_loader is not None:
         tools.append(match_job)
-        tools.append(create_discovery_tool(profile_path))
+        tools.append(create_discovery_tool(
+            profile_loader=profile_loader, preferences_loader=preferences_loader,
+            storage=storage,
+        ))
 
     if os.getenv("TAVILY_API_KEY"):
         tools.append(search_web_job_leads)

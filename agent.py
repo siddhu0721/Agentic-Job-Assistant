@@ -1,6 +1,8 @@
 import json
 import logging
 import sqlite3
+from time import perf_counter
+from pydantic import ValidationError
 
 from langchain_core.messages import (
     SystemMessage,
@@ -9,6 +11,8 @@ from langchain_core.messages import (
 )
 
 from prompts import AGENT_SYSTEM_PROMPT
+from observability import sample
+from ops_monitoring.events import TOOL_NAMES
 
 
 READ_TOOLS = {
@@ -38,6 +42,7 @@ def execute_tool_call(
     args = dict(call["args"])
 
     args.pop("operation_id", None)
+    started = None
 
     try:
 
@@ -61,6 +66,7 @@ def execute_tool_call(
                     name=name
                 )
 
+        started = perf_counter()
         result = tool_map[name].invoke(args)
 
         payload = {
@@ -68,21 +74,29 @@ def execute_tool_call(
             "data": result
         }
 
-    except (ValueError, LookupError, sqlite3.Error) as e:
+    except (ValidationError, sqlite3.Error) as error:
+        logging.warning("Tool %s failed (%s)", name, type(error).__name__)
+        payload = {"success": False, "error": "Invalid tool input or storage error"}
+
+    except (ValueError, LookupError) as e:
 
         payload = {
             "success": False,
             "error": str(e)
         }
 
-    except Exception:
+    except Exception as error:
 
-        logging.exception("Unexpected tool execution failure")
+        logging.warning("Unexpected failure in tool %s (%s)", name, type(error).__name__)
 
         payload = {
             "success": False,
             "error": "Tool execution failed"
         }
+
+    if started is not None:
+        sample("tool", "completed" if payload["success"] else "failed", started=started,
+               tool_name=name if name in TOOL_NAMES else "unknown")
 
     return ToolMessage(
         content=json.dumps(payload),

@@ -1,0 +1,165 @@
+{
+  "cs-fresher": {
+    "profile": {
+      "education": [
+        {
+          "degree": "B.Tech",
+          "branch": "Computer Science and Engineering",
+          "graduation_year": 2027
+        }
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "Git",
+        "FastAPI",
+        "PostgreSQL"
+      ],
+      "projects": [
+        {
+          "name": "Synthetic issue tracker",
+          "description": "Built a coursework API with tests.",
+          "technologies": [
+            "Docker",
+            "pytest"
+          ]
+        }
+      ],
+      "professional_experience_years": 0
+    },
+    "authorization_countries": [
+      "India"
+    ]
+  },
+  "civil-fresher": {
+    "profile": {
+      "education": [
+        {
+          "degree": "B.Tech",
+          "branch": "Civil Engineering",
+          "graduation_year": 2027
+        }
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "PyTorch",
+        "QGIS",
+        "Git"
+      ],
+      "projects": [
+        {
+          "name": "Fictional flood-map prototype",
+          "technologies": [
+            "QGIS",
+            "PostgreSQL",
+            "Python"
+          ]
+        }
+      ],
+      "professional_experience_years": 0
+    },
+    "authorization_countries": [
+      "India"
+    ]
+  },
+  "ece-fresher": {
+    "profile": {
+      "education": [
+        {
+          "degree": "B.E.",
+          "branch": "Electronics and Communication Engineering",
+          "graduation_year": 2026
+        }
+      ],
+      "skills": [
+        "C++",
+        "Python",
+        "Git",
+        "Embedded Linux"
+      ],
+      "projects": [
+        {
+          "name": "Synthetic sensor logger",
+          "technologies": [
+            "C++",
+            "Python"
+          ]
+        }
+      ],
+      "professional_experience_years": 0
+    },
+    "authorization_countries": [
+      "India"
+    ]
+  },
+  "backend-experienced": {
+    "profile": {
+      "education": [
+        {
+          "degree": "B.Tech",
+          "branch": "Computer Science",
+          "graduation_year": 2021
+        }
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "PostgreSQL",
+        "Docker",
+        "Kubernetes",
+        "Go"
+      ],
+      "experience": [
+        {
+          "role": "Backend Engineer",
+          "employment_type": "Full-time",
+          "duration_months": 54,
+          "technologies": [
+            "Python",
+            "PostgreSQL",
+            "Kubernetes"
+          ],
+          "responsibilities": [
+            "Maintained a fictional event ingestion service."
+          ]
+        }
+      ],
+      "professional_experience_years": 4.5
+    },
+    "authorization_countries": [
+      "India"
+    ]
+  },
+  "mechanical-analyst": {
+    "profile": {
+      "education": [
+        {
+          "degree": "B.Tech",
+          "branch": "Mechanical Engineering",
+          "graduation_year": 2025
+        }
+      ],
+      "skills": [
+        "SQL",
+        "Python",
+        "Power BI"
+      ],
+      "experience": [
+        {
+          "role": "Operations Analyst",
+          "employment_type": "Full-time",
+          "duration_months": 18,
+          "technologies": [
+            "SQL",
+            "Power BI"
+          ]
+        }
+      ],
+      "professional_experience_years": 1.5
+    },
+    "authorization_countries": [
+      "India"
+    ]
+  }
+}

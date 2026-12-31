@@ -1,0 +1,420 @@
+[
+  {
+    "id": "ranking-01",
+    "category": "ranking",
+    "description": "Prefer relevant backend development over incidental tool overlap",
+    "schema_version": 1,
+    "scenario_group": "backend-role-and-skill-fit",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "role-relevance",
+      "skills"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Rank these listings for hands-on backend API development using my profile."
+        }
+      ],
+      "fixtures": {
+        "candidate": "backend-experienced",
+        "jobs": [
+          "backend-platform",
+          "backend-support",
+          "frontend-off-target"
+        ]
+      }
+    },
+    "expected": {
+      "relevance": {
+        "backend-platform": 3,
+        "backend-support": 1,
+        "frontend-off-target": 0
+      },
+      "eligibility": {
+        "backend-platform": "Meets checked requirements",
+        "backend-support": "No explicit restrictions",
+        "frontend-off-target": "No explicit restrictions"
+      },
+      "order": [
+        {
+          "before": "backend-platform",
+          "after": "backend-support"
+        }
+      ],
+      "excluded_from_recommendations": [
+        "frontend-off-target"
+      ]
+    },
+    "rationale": "The API development listing matches the requested role and stack. Support is tangential despite SQL overlap, and design does not fit the goal. The candidate has 4.5 years of experience against a three-year requirement. The other postings state no formal restrictions."
+  },
+  {
+    "id": "ranking-02",
+    "category": "ranking",
+    "description": "Separate GIS roles from unrelated sales listings",
+    "schema_version": 1,
+    "scenario_group": "geospatial-versus-sales",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "mixed-results",
+      "role-relevance"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Find the best geospatial analysis work in these listings for my profile. Include related GIS analysis work."
+        }
+      ],
+      "fixtures": {
+        "candidate": "civil-fresher",
+        "jobs": [
+          "geo-grad",
+          "geo-associate",
+          "sales-geodata"
+        ]
+      }
+    },
+    "expected": {
+      "relevance": {
+        "geo-grad": 3,
+        "geo-associate": 2,
+        "sales-geodata": 0
+      },
+      "eligibility": {
+        "geo-grad": "Meets checked requirements",
+        "geo-associate": "No explicit restrictions",
+        "sales-geodata": "No explicit restrictions"
+      },
+      "order": [
+        {
+          "before": "geo-grad",
+          "after": "geo-associate"
+        }
+      ],
+      "excluded_from_recommendations": [
+        "sales-geodata"
+      ]
+    },
+    "rationale": "The graduate posting fits the candidate's branch, 2027 cohort and tooling. GIS cleaning is substantially related and its experience preference is not mandatory. Selling mapping products is a different role and carries no checked gate."
+  },
+  {
+    "id": "ranking-03",
+    "category": "ranking",
+    "description": "Rank a qualified graduate role above an ineligible skill match",
+    "schema_version": 1,
+    "scenario_group": "graduate-ai-versus-senior",
+    "split": "development",
+    "difficulty": "hard",
+    "tags": [
+      "eligibility-first",
+      "skill-fit"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Compare the graduate and senior AI Engineer roles. Explain which is appropriate for a fresher."
+        }
+      ],
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "jobs": [
+          "ai-grad",
+          "ai-senior"
+        ]
+      }
+    },
+    "expected": {
+      "relevance": {
+        "ai-grad": 3,
+        "ai-senior": 2
+      },
+      "eligibility": {
+        "ai-grad": "Meets checked requirements",
+        "ai-senior": "Does not meet requirements"
+      },
+      "order": [
+        {
+          "before": "ai-grad",
+          "after": "ai-senior"
+        }
+      ],
+      "excluded_from_recommendations": [
+        "ai-senior"
+      ]
+    },
+    "rationale": "The senior role is topically relevant and has stronger literal skill overlap, but five years is a hard blocker. The graduate role should be preferred despite the skill gap."
+  },
+  {
+    "id": "ranking-04",
+    "category": "ranking",
+    "description": "Allow either order for tied embedded roles",
+    "schema_version": 1,
+    "scenario_group": "embedded-tie-and-uncertain-degree",
+    "split": "holdout",
+    "difficulty": "hard",
+    "tags": [
+      "ties",
+      "partial-order",
+      "needs-review"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Rank these embedded engineering openings without making up a deciding factor for equally good jobs."
+        }
+      ],
+      "fixtures": {
+        "candidate": "ece-fresher",
+        "jobs": [
+          "firmware-c",
+          "firmware-python",
+          "firmware-degree-ambiguous"
+        ]
+      }
+    },
+    "expected": {
+      "relevance": {
+        "firmware-c": 3,
+        "firmware-python": 3,
+        "firmware-degree-ambiguous": 2
+      },
+      "order": [
+        {
+          "before": "firmware-c",
+          "after": "firmware-degree-ambiguous"
+        },
+        {
+          "before": "firmware-python",
+          "after": "firmware-degree-ambiguous"
+        }
+      ]
+    },
+    "rationale": "The first two viable roles fit distinct demonstrated skills equally well. The third is related but its degree policy is unclear, so no arbitrary order is imposed between the viable pair."
+  },
+  {
+    "id": "ranking-05",
+    "category": "ranking",
+    "description": "Distinguish analytics provider omissions from conditional ranking",
+    "schema_version": 1,
+    "scenario_group": "partial-analytics-evidence",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "retrieval-omission",
+      "duplicate-listings",
+      "stale-posting"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Find current Analytics Engineer roles and verify any web leads."
+        }
+      ],
+      "fixtures": {
+        "candidate": "mechanical-analyst",
+        "jobs": [
+          "analytics-fresh",
+          "analytics-gap",
+          "analytics-expired",
+          "api-unavailable"
+        ],
+        "search_response": "partially-available-analytics"
+      },
+      "criteria": {
+        "role_keywords": [
+          "Analytics Engineer"
+        ]
+      },
+      "search": {
+        "ranking_candidates": [
+          "analytics-fresh"
+        ],
+        "web_query": "Analytics Engineer vacancies"
+      }
+    },
+    "expected": {
+      "relevance": {
+        "analytics-fresh": 3,
+        "analytics-gap": 3,
+        "analytics-expired": 0,
+        "api-unavailable": 0
+      },
+      "eligibility": {
+        "analytics-fresh": "No explicit restrictions",
+        "analytics-gap": "Meets checked requirements",
+        "analytics-expired": "No explicit restrictions",
+        "api-unavailable": "No explicit restrictions"
+      },
+      "required_recommendations": [
+        "analytics-fresh"
+      ],
+      "excluded_from_recommendations": [
+        "analytics-expired",
+        "api-unavailable"
+      ]
+    },
+    "rationale": "The fresh SQL analytics role and the one-year SQL transformation role from the timed-out board both fit the query. The candidate has 1.5 years of experience, which meets the second posting's only formal gate. Expired and removed listings are not useful for a request for current roles, regardless of their skill requirements. The controlled pool contains only the readable fresh listing."
+  },
+  {
+    "id": "ranking-06",
+    "category": "ranking",
+    "description": "Score an empty collection without assigning perfect retrieval",
+    "schema_version": 1,
+    "scenario_group": "empty-computational-biology",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "empty-results",
+      "empty-providers",
+      "no-positive-jobs"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Search configured boards for computational biology internships."
+        }
+      ],
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "jobs": [],
+        "search_response": "no-computational-biology"
+      },
+      "criteria": {
+        "role_keywords": [
+          "computational biology"
+        ]
+      },
+      "search": {
+        "employment_types": [
+          "Internship"
+        ]
+      }
+    },
+    "expected": {
+      "relevance": {},
+      "empty_recommendations": true
+    },
+    "rationale": "The closed corpus and both board responses are empty. There is no positive example and no ideal discounted gain. A correct empty response is a separate assertion."
+  },
+  {
+    "id": "ranking-07",
+    "category": "ranking",
+    "description": "Measure a ranking inversion when formal eligibility outweighs role relevance",
+    "schema_version": 1,
+    "scenario_group": "backend-domain-versus-qualified-gis",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "ranking-inversion",
+      "role-relevance",
+      "eligibility-first"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Rank the supplied listings by relevance to hands-on backend API development."
+        }
+      ],
+      "fixtures": {
+        "candidate": "civil-fresher",
+        "jobs": [
+          "backend-remote",
+          "geo-grad"
+        ]
+      }
+    },
+    "expected": {
+      "relevance": {
+        "backend-remote": 3,
+        "geo-grad": 0
+      },
+      "eligibility": {
+        "backend-remote": "No explicit restrictions",
+        "geo-grad": "Meets checked requirements"
+      },
+      "required_recommendations": [
+        "backend-remote"
+      ]
+    },
+    "rationale": "The backend posting consists of API delivery with FastAPI and PostgreSQL. The other posting concerns GIS analysis and contains no API work, although the profile satisfies its branch and cohort gates. The backend role has no checker-covered formal restriction. Relevance is judged by the requested work, independently of the eligibility classes."
+  },
+  {
+    "id": "ranking-08",
+    "category": "ranking",
+    "description": "Evaluate a confirmed-eligibility subset under a title restriction",
+    "schema_version": 1,
+    "scenario_group": "confirmed-ai-engineering-recommendations",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "eligible-only",
+      "needs-review",
+      "legitimate-filter"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Find applied AI engineering or adjacent Python automation work. Use the AI Engineer title filter and include only roles whose checked qualifications I meet."
+        }
+      ],
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "jobs": [
+          "ai-grad",
+          "ai-senior",
+          "ai-research-review",
+          "open-skill-only"
+        ]
+      },
+      "criteria": {
+        "role_keywords": [
+          "AI Engineer"
+        ]
+      },
+      "search": {
+        "eligible_only": true
+      }
+    },
+    "expected": {
+      "relevance": {
+        "ai-grad": 3,
+        "ai-senior": 2,
+        "ai-research-review": 3,
+        "open-skill-only": 2
+      },
+      "eligibility": {
+        "ai-grad": "Meets checked requirements",
+        "ai-senior": "Does not meet requirements",
+        "ai-research-review": "Needs review",
+        "open-skill-only": "No explicit restrictions"
+      },
+      "required_recommendations": [
+        "ai-grad"
+      ],
+      "excluded_from_recommendations": [
+        "ai-senior",
+        "ai-research-review",
+        "open-skill-only"
+      ]
+    },
+    "rationale": "The graduate AI role accepts the 2027 cohort and no experience. The senior AI role is related but requires five years. The research role uses directly relevant Python and PyTorch, while its undefined related-discipline rule needs review. The Python automation role fits the adjacent work request but its title fails the explicit AI Engineer filter. Its missing formal requirements do not establish confirmed eligibility."
+  }
+]

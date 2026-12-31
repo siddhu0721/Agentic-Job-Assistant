@@ -1,11 +1,13 @@
 from unittest.mock import patch, Mock
-from job_sources.greenhouse import fetch_greenhouse_jobs
+from job_sources.greenhouse import GreenhouseSource, fetch_greenhouse_jobs
+from discovery import discover_jobs
 
 
 @patch("job_sources.greenhouse.requests.get")
 def test_fetch_greenhouse_jobs(mock_get):
 
     response = Mock()
+    response.status_code = 200
 
     response.json.return_value = {
         "jobs": [
@@ -32,3 +34,13 @@ def test_fetch_greenhouse_jobs(mock_get):
     assert jobs[0].description == "Python and LangGraph"
 
     response.raise_for_status.assert_called_once()
+
+
+@patch("job_sources.greenhouse.requests.get")
+def test_malformed_board_is_a_failed_source(mock_get):
+    mock_get.return_value.status_code = 200
+    mock_get.return_value.json.return_value = {"jobs": "unexpected"}
+    result = discover_jobs([GreenhouseSource("example", "Example")])
+    assert "greenhouse:example" in result.failed_sources
+    assert not result.successful_sources
+    assert mock_get.call_args.kwargs["allow_redirects"] is False

@@ -1,51 +1,25 @@
-from __future__ import annotations
-from langgraph.graph import (
-    StateGraph,
-    MessagesState,
-    START,
-    END
-)
-
-from langchain_core.messages import (
-    SystemMessage,
-    HumanMessage,
-    AIMessage
-)
-
-from langgraph.types import interrupt, Command
-
-from prompts import AGENT_SYSTEM_PROMPT
-from agent import execute_tool_call, WRITE_TOOLS
-from uuid import uuid4
-from langgraph.types import RetryPolicy
-
-from context_manager import select_context
-from progress import emit_progress
-from agent_context import AgentContext
-
 from contextlib import contextmanager
-from dataclasses import dataclass
+import json
 
-from filelock import FileLock
-
-from langchain_core.runnables import RunnableConfig
-
-from langgraph.graph.state import CompiledStateGraph
-
+from filelock import FileLock, Timeout
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.checkpoint.sqlite import SqliteSaver
-
-from agent_context import AgentContext
-
-from thread_store import require_owned_thread
-
-from user_storage import get_storage_for_user
+from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.runtime import Runtime
+from langgraph.types import Command, RetryPolicy, interrupt
+from uuid import uuid4
 
-from agent_context import (
-    AgentContext,
-    get_context_storage
+from agent import WRITE_TOOLS, execute_tool_call
+from agent_context import AgentContext
+from context_manager import select_context
+from observability import Operation, build_trace_config, invoke_model, sample
+from ops_monitoring.events import TOOL_NAMES
+from personalized_search import (
+    DISCOVERY_TOOL, GENERIC_WEB_TOOL, discovery_context, fallback_discovery_answer,
+    identify_personalized_search,
 )
-from langgraph.types import Command
+from progress import emit_progress
+from prompts import AGENT_SYSTEM_PROMPT
 
 
 class AgentState(MessagesState):
@@ -85,10 +59,42 @@ def build_graph(
         for t in tools
     }
 
-    def call_model(state: AgentState):
+    def current_request(state, context):
+        if context is None or not context.loaded:
+            return None, ()
+        messages = state["messages"]
+        for index in range(len(messages) - 1, -1, -1):
+            message = messages[index]
+            if isinstance(message, HumanMessage) and isinstance(message.content, str):
+                return identify_personalized_search(message.content), messages[index + 1:]
+        return None, ()
+
+    def dispatch(call, search, context, **kwargs):
+        name = call["name"]
+        if search is None or name not in {GENERIC_WEB_TOOL, DISCOVERY_TOOL}:
+            return execute_tool_call(call, tool_map, **kwargs)
+        if context.profile is None:
+            sample("discovery_route", None, search_path="blocked_missing_profile")
+            return ToolMessage(
+                content=json.dumps({"success": False, "error": "No profile is saved. Import your résumé and save the draft in Profile to check job fit."}),
+                tool_call_id=call["id"], name=name,
+            )
+        generic = name == GENERIC_WEB_TOOL
+        sample("discovery_route", None, search_path="redirected" if generic else "personalized")
+        args = search.tool_arguments(call["args"], allow_web=GENERIC_WEB_TOOL in tool_map, from_generic=generic)
+        with discovery_context(search):
+            result = execute_tool_call({**call, "name": DISCOVERY_TOOL, "args": args}, tool_map, **kwargs)
+        # A Gemini function response must keep the name and ID of the model's
+        # original proposal. The tool payload identifies the verified results.
+        return result.model_copy(update={"name": name}) if generic else result
+
+    def call_model(state: AgentState, runtime: Runtime[AgentContext]):
+        context = runtime.context
+        search, turn = current_request(state, context)
+        profile_context = context.model_context_message() if context is not None else ""
 
         messages = [
-            SystemMessage(AGENT_SYSTEM_PROMPT),
+            SystemMessage(AGENT_SYSTEM_PROMPT + profile_context),
             *select_context(
                 state["messages"],
                 max_tokens=8000
@@ -100,7 +106,7 @@ def build_graph(
             "started"
         )
 
-        response = model_with_tools.invoke(messages)
+        response = invoke_model(model_with_tools.invoke, messages, category="agent_model")
 
         emit_progress(
             "model",
@@ -114,12 +120,34 @@ def build_graph(
 
         ids = [call["id"] for call in response.tool_calls]
 
-        if None in ids or len(ids) != len(set(ids)):
+        if not all(ids) or len(ids) != len(set(ids)):
             raise RuntimeError("Invalid tool call IDs")
+        for call in response.tool_calls:
+            name = call["name"]
+            sample("tool_selection", None, tool_name=name if name in TOOL_NAMES else "unknown")
+
+        tools_used = state["tool_calls_used"]
+        if search is not None and not response.tool_calls and not any(
+            isinstance(message, ToolMessage) and message.name in {DISCOVERY_TOOL, GENERIC_WEB_TOOL}
+            for message in turn
+        ):
+            if context.profile is None:
+                sample("discovery_route", None, search_path="blocked_missing_profile")
+                response = AIMessage(content="There is no saved profile yet. Import your résumé and save the draft in Profile so I can check job fit.")
+            elif DISCOVERY_TOOL in tool_map and tools_used < max_tool_calls:
+                if search.roles or context.preferences and context.preferences.role_keywords:
+                    result = dispatch({"name": DISCOVERY_TOOL, "id": str(uuid4()), "args": {}}, search, context)
+                    response = AIMessage(content=fallback_discovery_answer(json.loads(result.content)))
+                    tools_used += 1
+                else:
+                    response = AIMessage(content="Which job titles or roles should I search for and compare against your saved profile?")
+            else:
+                response = AIMessage(content="I could not complete a verified personalized search in this turn.")
 
         return {
             "messages": [response],
             "model_calls": state["model_calls"] + 1,
+            "tool_calls_used": tools_used,
             "write_approvals": {},
             "write_batch_id": str(uuid4()),
             "input_tokens": (
@@ -138,9 +166,11 @@ def build_graph(
             )
         }
 
-    def call_tools(state: AgentState):
+    def call_tools(state: AgentState, runtime: Runtime[AgentContext]):
 
         response = state["messages"][-1]
+        context = runtime.context
+        search, _ = current_request(state, context)
 
         approvals = state.get("write_approvals", {})
 
@@ -154,9 +184,10 @@ def build_graph(
                 tool=call["name"]
             )
 
-            result = execute_tool_call(
+            result = dispatch(
                 call,
-                tool_map,
+                search,
+                context,
                 approve_write=lambda c: (
                     approvals.get(c["id"]) is True
                 ),
@@ -209,7 +240,7 @@ def build_graph(
             {
                 "id": call["id"],
                 "name": call["name"],
-                "args": call["args"]
+                "args": {key: value for key, value in call["args"].items() if key != "operation_id"}
             }
             for call in response.tool_calls
             if call["name"] in WRITE_TOOLS
@@ -274,9 +305,7 @@ def build_graph(
 
     builder.add_edge("tools", "model")
 
-    return builder.compile(
-        checkpointer=checkpointer
-    )
+    return builder.compile(checkpointer=checkpointer)
 
 
 def make_config(thread_id: str):
@@ -288,184 +317,108 @@ def make_config(thread_id: str):
         "recursion_limit": 20
     }
 
-@dataclass(frozen=True)
-class ThreadExecution:
-
-    thread_id: str
-
-    graph: CompiledStateGraph
-
-    config: RunnableConfig
-
-    context: AgentContext
-
 
 class ThreadConflictError(Exception):
     pass
 
 
 def run_turn(
-    query: str,
-    thread_id: str,
-    *,
-    execution: ThreadExecution,
-    stream: bool = False
+    graph, query: str, thread_id: str, *, stream=False, context=None,
+    operation: Operation | None = None,
 ):
+    if not query.strip():
+        raise ValueError("Query cannot be empty")
 
-    if execution.thread_id != thread_id:
+    config = make_config(thread_id)
+    snapshot = graph.get_state(config)
+    if snapshot.next or snapshot.interrupts:
+        raise ThreadConflictError("Previous execution is not complete")
 
-        raise ThreadConflictError(
-            "Invalid thread execution"
-        )
+    messages = snapshot.values.get("messages", [])
+    if messages:
+        previous = messages[-1]
+        if (
+            not isinstance(previous, AIMessage)
+            or previous.tool_calls
+            or previous.invalid_tool_calls
+        ):
+            raise ThreadConflictError("Previous conversation turn is incomplete")
 
-    snapshot = execution.graph.get_state(
-        execution.config
-    )
-
-    if snapshot.interrupts:
-
-        raise ThreadConflictError(
-            "Resolve the pending approval first"
-        )
-
-    graph_input = build_new_turn_input(query)
-
-    return execute_graph_input(
-        execution,
-        graph_input,
+    return execute_graph(
+        graph,
+        {
+            "messages": [HumanMessage(query)],
+            "model_calls": 0,
+            "tool_calls_used": 0,
+            "write_approvals": {},
+            "write_batch_id": "",
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "usage_reports": 0,
+        },
+        config,
         stream=stream,
-        stream_mode="updates"
+        context=context,
+        operation=operation,
     )
+
 
 def resume_approval(
-    thread_id: str,
-    decision,
-    interrupt_id: str,
-    *,
-    execution: ThreadExecution,
-    stream: bool = False
+    graph, thread_id: str, decisions: dict[str, bool], *,
+    stream=False, context=None, interrupt_id=None, operation: Operation | None = None,
 ):
+    config = make_config(thread_id)
+    pending = graph.get_state(config).interrupts
+    if len(pending) != 1 or (interrupt_id and pending[0].id != interrupt_id):
+        raise ThreadConflictError("Approval is stale or invalid")
 
-    if execution.thread_id != thread_id:
+    calls = pending[0].value["calls"]
+    if set(decisions) != {call["id"] for call in calls}:
+        raise ValueError("Approval decisions are incomplete")
 
-        raise ThreadConflictError(
-            "Invalid thread execution"
-        )
+    if any(type(value) is not bool for value in decisions.values()):
+        raise ValueError("Decisions must be boolean")
 
-    snapshot = execution.graph.get_state(
-        execution.config
-    )
-
-    pending = snapshot.interrupts
-
-    if len(pending) != 1:
-
-        raise ThreadConflictError(
-            "No single pending approval found"
-        )
-
-    if pending[0].id != interrupt_id:
-
-        raise ThreadConflictError(
-            "Approval is stale or invalid"
-        )
-
-    return execute_graph_input(
-        execution,
-        Command(resume=decision),
+    return execute_graph(
+        graph,
+        Command(resume={pending[0].id: {"decisions": decisions}}),
+        config,
         stream=stream,
-        stream_mode="updates"
+        context=context,
+        operation=operation,
     )
 
 
 def execute_graph(
-    graph,
-    graph_input,
-    config,
-    *,
-    stream: bool = False
+    graph, graph_input, config, *, stream=False, context=None,
+    operation: Operation | None = None,
 ):
+    if operation is not None:
+        config = build_trace_config(existing_config=config, operation=operation)
 
     if stream:
-
         return graph.stream(
-            graph_input,
-            config=config,
-            stream_mode="custom",
-            version="v2"
+            graph_input, config=config, context=context,
+            stream_mode="custom", version="v2", durability="sync",
         )
 
     return graph.invoke(
-        graph_input,
-        config=config
+        graph_input, config=config, context=context, durability="sync",
     )
+
 
 @contextmanager
-def open_thread_execution(
-    user_id: str,
-    thread_id: str
-):
+def open_thread_execution(storage, thread_id, graph_factory, *, lock_timeout=0):
+    # The caller has already resolved thread ownership in its configured auth store.
+    storage.directory.mkdir(parents=True, exist_ok=True)
+    lock = FileLock(str(storage.directory / f"thread-{thread_id}.lock"), timeout=lock_timeout)
+    try:
+        lock.acquire()
+    except Timeout as error:
+        raise ThreadConflictError("Conversation is already running") from error
 
-    thread_id = require_owned_thread(
-        thread_id,
-        user_id
-    )
-
-    storage = get_storage_for_user(user_id)
-
-    lock_path = (
-        storage.directory
-        / f"thread-{thread_id}.lock"
-    )
-
-    config: RunnableConfig = {
-        "configurable": {
-            "thread_id": thread_id
-        }
-    }
-
-    context = AgentContext(
-        user_id=user_id
-    )
-
-    with FileLock(
-        str(lock_path),
-        timeout=0,
-        thread_local=False
-    ):
-
-        with SqliteSaver.from_conn_string(
-            str(storage.checkpoints_db)
-        ) as checkpointer:
-
-            graph = build_graph(checkpointer)
-
-            yield ThreadExecution(
-                thread_id=thread_id,
-                graph=graph,
-                config=config,
-                context=context
-            )
-
-def execute_graph_input(
-    execution: ThreadExecution,
-    graph_input,
-    *,
-    stream: bool = False,
-    **stream_options
-):
-
-    if stream:
-
-        return execution.graph.stream(
-            graph_input,
-            config=execution.config,
-            context=execution.context,
-            **stream_options
-        )
-
-    return execution.graph.invoke(
-        graph_input,
-        config=execution.config,
-        context=execution.context
-    )
+    try:
+        with SqliteSaver.from_conn_string(str(storage.checkpoints_db)) as checkpointer:
+            yield graph_factory(storage, checkpointer)
+    finally:
+        lock.release()

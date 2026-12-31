@@ -1,6 +1,7 @@
 from langchain_core.tools import tool
 
 from web_discovery import search_web_leads
+from observability import sample
 
 
 @tool
@@ -23,12 +24,18 @@ def search_web_job_leads(
     Do not use them to claim that a position is still open.
     """
 
+    sample("discovery_route", None, search_path="generic")
     leads = search_web_leads(
         query=query,
         max_results=max_results,
         ats_only=ats_only
     )
 
+    sample(
+        "discovery_results", None, search_path="generic",
+        discovery_counts={"retrieved": len(leads), "verified": 0, "unverified": len(leads),
+                          "eligible": 0, "ineligible": 0, "uncertain": 0, "recommended": 0},
+    )
     return {
         "query": query,
         "count": len(leads),

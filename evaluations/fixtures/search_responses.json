@@ -1,0 +1,173 @@
+{
+  "personalized-remote-internship-board": {
+    "responses": [
+      {"provider": "greenhouse", "board": "cloud-lattice", "outcome": "ok", "http_status": 200,
+       "job_ids": ["ml-intern-strict", "workflow-blr-ai"]},
+      {"provider": "greenhouse", "board": "lemon-helix", "outcome": "ok", "http_status": 200,
+       "job_ids": ["remote-software-intern", "software-grad"]}
+    ]
+  },
+  "workflow-ai-board": {
+    "responses": [
+      {
+        "provider": "greenhouse",
+        "board": "cloud-lattice",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": [
+          "ml-intern-strict",
+          "workflow-blr-ai"
+        ]
+      }
+    ]
+  },
+  "workflow-provider-outage": {
+    "responses": [
+      {
+        "provider": "greenhouse",
+        "board": "scarlet-hinge",
+        "outcome": "malformed",
+        "http_status": 200
+      },
+      {
+        "provider": "lever",
+        "board": "granule-forge",
+        "outcome": "timeout"
+      }
+    ]
+  },
+  "ml-title-board": {
+    "responses": [
+      {
+        "provider": "greenhouse",
+        "board": "cloud-lattice",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": [
+          "ml-intern-strict",
+          "ml-intern-strict"
+        ]
+      }
+    ]
+  },
+  "backend-mode-board": {
+    "responses": [
+      {
+        "provider": "greenhouse",
+        "board": "indigo-spindle",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": [
+          "backend-remote"
+        ]
+      },
+      {
+        "provider": "lever",
+        "board": "silver-fern",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": [
+          "backend-platform"
+        ]
+      }
+    ]
+  },
+  "entry-data-board": {
+    "responses": [
+      {
+        "provider": "greenhouse",
+        "board": "juniper-kite",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": [
+          "remote-data-intern",
+          "data-grad-cs"
+        ]
+      }
+    ]
+  },
+  "graduate-software-board": {
+    "responses": [
+      {
+        "provider": "greenhouse",
+        "board": "lemon-helix",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": [
+          "software-grad",
+          "remote-software-intern"
+        ]
+      }
+    ]
+  },
+  "no-computational-biology": {
+    "responses": [
+      {
+        "provider": "greenhouse",
+        "board": "clear-grove",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": []
+      },
+      {
+        "provider": "lever",
+        "board": "pale-aurora",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": []
+      }
+    ]
+  },
+  "partially-available-analytics": {
+    "responses": [
+      {
+        "provider": "greenhouse",
+        "board": "harbor-loom",
+        "outcome": "ok",
+        "http_status": 200,
+        "job_ids": [
+          "analytics-fresh",
+          "analytics-fresh"
+        ]
+      },
+      {
+        "provider": "tavily",
+        "outcome": "stale",
+        "http_status": 200,
+        "job_ids": [
+          "analytics-expired"
+        ]
+      },
+      {
+        "provider": "greenhouse",
+        "board": "harbor-loom",
+        "outcome": "unavailable",
+        "http_status": 410,
+        "target_job": "analytics-expired"
+      },
+      {
+        "provider": "lever",
+        "board": "granule-forge",
+        "outcome": "timeout"
+      },
+      {
+        "provider": "greenhouse",
+        "board": "scarlet-hinge",
+        "outcome": "malformed",
+        "http_status": 200
+      },
+      {
+        "provider": "lever",
+        "board": "mica-dovetail",
+        "outcome": "unavailable",
+        "http_status": 404,
+        "target_job": "api-unavailable"
+      }
+    ],
+    "prior_inventory": [
+      "analytics-fresh",
+      "analytics-expired",
+      "api-unavailable"
+    ]
+  }
+}

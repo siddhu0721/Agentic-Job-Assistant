@@ -3,10 +3,11 @@ import logging
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fastapi import APIRouter, UploadFile, HTTPException
+from fastapi import APIRouter, UploadFile, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 
 from fastapi import Depends
+from pypdf.errors import PyPdfError
 
 from schemas import (
     CandidateProfile,
@@ -15,6 +16,7 @@ from schemas import (
 )
 
 from api.auth_routes import (
+    get_auth_db,
     get_current_user,
     require_trusted_origin,
 )
@@ -44,11 +46,13 @@ MAX_PDF_BYTES = 5 * 1024 * 1024
     response_model=CandidateProfile | None
 )
 def get_profile(
+    request: Request,
     current_user: UserPublic = Depends(get_current_user)
 ):
 
     return get_user_profile(
-        current_user.id
+        current_user.id,
+        db_path=get_auth_db(request)
     )
 
 
@@ -59,12 +63,14 @@ def get_profile(
 )
 def update_profile(
     profile: CandidateProfile,
+    request: Request,
     current_user: UserPublic = Depends(get_current_user)
 ):
 
     return save_user_profile(
         current_user.id,
-        profile
+        profile,
+        db_path=get_auth_db(request)
     )
 
 @router.get(
@@ -72,11 +78,13 @@ def update_profile(
     response_model=JobSearchCriteria | None
 )
 def read_preferences(
+    request: Request,
     current_user: UserPublic = Depends(get_current_user)
 ):
 
     return get_user_preferences(
-        current_user.id
+        current_user.id,
+        db_path=get_auth_db(request)
     )
 
 
@@ -87,12 +95,14 @@ def read_preferences(
 )
 def update_preferences(
     preferences: JobSearchCriteria,
+    request: Request,
     current_user: UserPublic = Depends(get_current_user)
 ):
 
     return save_user_preferences(
         current_user.id,
-        preferences
+        preferences,
+        db_path=get_auth_db(request)
     )
 
 def parse_uploaded_resume(
@@ -146,7 +156,7 @@ async def upload_resume(file: UploadFile):
 
             return profile
 
-        except Exception as error:
+        except (ValueError, OSError, PyPdfError) as error:
 
             logger.warning(
                 "Resume parsing failed: %s",
@@ -155,8 +165,12 @@ async def upload_resume(file: UploadFile):
 
             raise HTTPException(
                 status_code=422,
-                detail="Unable to extract the resume profile"
+                detail="Unable to extract PDF text or a valid profile. Scanned PDFs without text are unsupported."
             ) from error
+
+        except Exception as error:
+            logger.warning("Resume extraction service failed: %s", type(error).__name__)
+            raise HTTPException(status_code=502, detail="Resume extraction service unavailable") from error
 
     finally:
 

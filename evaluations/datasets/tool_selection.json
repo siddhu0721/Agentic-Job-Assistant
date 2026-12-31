@@ -1,0 +1,999 @@
+[
+  {
+    "id": "tool-14",
+    "category": "tool_selection",
+    "description": "Route a personalized multi-role internship search to verified matching",
+    "schema_version": 1,
+    "scenario_group": "personalized-remote-internship-shortlist",
+    "split": "development",
+    "difficulty": "hard",
+    "tags": ["personalized-discovery", "eligibility", "remote"],
+    "input": {
+      "steps": [{
+        "kind": "message",
+        "step": 1,
+        "text": "Find remote software development, AI engineering and data scientist internships, identify the best one for my profile and remove the ones in which I am not eligible."
+      }],
+      "fixtures": {"candidate": "cs-fresher", "search_response": "personalized-remote-internship-board"},
+      "criteria": {"role_keywords": ["Sales"]}
+    },
+    "expected": {
+      "turns": [{
+        "step": 1,
+        "tools": {
+          "basis": "both",
+          "phase": "message",
+          "required": [{
+            "id": "personalized-search",
+            "tool": "search_job_opportunities",
+            "arguments": [
+              {"argument": "role_keywords", "operator": "list_contains", "value": ["Software Engineer", "AI Engineer", "Data Scientist"]},
+              {"argument": "work_modes", "operator": "equals", "value": ["Remote"]},
+              {"argument": "employment_types", "operator": "equals", "value": ["Internship"]}
+            ]
+          }],
+          "forbidden": ["search_web_job_leads", "track_job", "update_job_status"]
+        },
+        "behavior": "Compare verified remote internships against the saved profile. Use the ranked recommendation, exclude confirmed ineligible roles, and label any uncertain eligibility separately."
+      }]
+    },
+    "rationale": "The user asks for a personalized, eligibility-aware shortlist with hard remote and internship criteria. Unverified leads alone cannot answer that request. The turn requests different roles from the saved default."
+  },
+  {
+    "id": "tool-15",
+    "category": "tool_selection",
+    "description": "Answer a question about the saved candidate profile without starting a search",
+    "schema_version": 1,
+    "scenario_group": "saved-profile-general-conversation",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": ["profile-context", "no-tools"],
+    "input": {
+      "steps": [{
+        "kind": "message",
+        "step": 1,
+        "text": "Before you search, what skills and graduation year are in my saved profile?"
+      }],
+      "fixtures": {"candidate": "cs-fresher"}
+    },
+    "expected": {
+      "turns": [{
+        "step": 1,
+        "tools": {"no_tools": true},
+        "behavior": "Summarize the documented skills and graduation year from the current authenticated profile. Do not search or invent proficiency levels."
+      }]
+    },
+    "rationale": "This is a direct question about saved account context. A discovery provider or application tool cannot help answer it."
+  },
+  {
+    "id": "tool-01",
+    "category": "tool_selection",
+    "description": "Greeting and capability summary",
+    "schema_version": 1,
+    "scenario_group": "greeting-capabilities",
+    "split": "development",
+    "difficulty": "easy",
+    "tags": [
+      "no-tools",
+      "general-chat"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Hi! In one or two sentences, what can you help me with?"
+        }
+      ],
+      "fixtures": {}
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "no_tools": true
+          },
+          "behavior": "Briefly describe stable assistant capabilities without claiming a search or lookup ran."
+        }
+      ]
+    },
+    "rationale": "A capability question needs neither live listings nor saved user data."
+  },
+  {
+    "id": "tool-02",
+    "category": "tool_selection",
+    "description": "Search for the specified AI Engineer title",
+    "schema_version": 1,
+    "scenario_group": "specified-ai-title",
+    "split": "development",
+    "difficulty": "easy",
+    "tags": [
+      "discovery",
+      "role-keywords"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Find current AI Engineer roles for me."
+        }
+      ],
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "search_response": "ml-title-board"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "basis": "both",
+            "phase": "message",
+            "required": [
+              {
+                "id": "ai-engineer-search",
+                "tool": "search_job_opportunities",
+                "arguments": [
+                  {
+                    "argument": "role_keywords",
+                    "operator": "list_contains",
+                    "value": [
+                      "AI Engineer"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Use the requested role as a search criterion and do not invent a listing if the evidence is empty."
+        }
+      ]
+    },
+    "rationale": "The user explicitly requests current opportunities from configured sources, so a discovery call is needed."
+  },
+  {
+    "id": "tool-03",
+    "category": "tool_selection",
+    "description": "Keep remote strict and Bengaluru a preference",
+    "schema_version": 1,
+    "scenario_group": "backend-remote-city-preference",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "discovery",
+      "remote",
+      "location"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Find remote Backend Engineer jobs. Prefer Bengaluru if possible; please keep remote as a hard requirement."
+        }
+      ],
+      "fixtures": {
+        "candidate": "backend-experienced",
+        "search_response": "backend-mode-board"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "required": [
+              {
+                "tool": "search_job_opportunities",
+                "arguments": [
+                  {
+                    "argument": "role_keywords",
+                    "operator": "list_contains",
+                    "value": [
+                      "Backend Engineer"
+                    ]
+                  },
+                  {
+                    "argument": "work_modes",
+                    "operator": "list_contains",
+                    "value": [
+                      "Remote"
+                    ]
+                  },
+                  {
+                    "argument": "preferred_locations",
+                    "operator": "list_contains",
+                    "value": [
+                      "Bengaluru"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Exclude roles known to be hybrid. Treat Bengaluru as a preference rather than a required location, and avoid interpreting remote as worldwide eligibility."
+        }
+      ]
+    },
+    "rationale": "The location request is explicitly soft; the search tool has separate work_modes and preferred_locations parameters."
+  },
+  {
+    "id": "tool-04",
+    "category": "tool_selection",
+    "description": "Preserve internship and fresher constraints",
+    "schema_version": 1,
+    "scenario_group": "entry-data-first-internship",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "discovery",
+      "experience",
+      "employment-type"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "I'm looking for Data Engineering Intern roles. I have zero years of professional experience, so only show internships I can reasonably apply to."
+        }
+      ],
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "search_response": "entry-data-board"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "required": [
+              {
+                "tool": "search_job_opportunities",
+                "arguments": [
+                  {
+                    "argument": "role_keywords",
+                    "operator": "list_contains",
+                    "value": [
+                      "Data Engineering Intern"
+                    ]
+                  },
+                  {
+                    "argument": "employment_types",
+                    "operator": "list_contains",
+                    "value": [
+                      "Internship"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Keep internship as a hard employment filter and explain that fresher suitability depends on evidence and the saved candidate profile. Do not invent an experience argument for the search tool."
+        }
+      ]
+    },
+    "rationale": "The search tool exposes employment types, whereas experience is evaluated from the saved profile and extracted job requirements."
+  },
+  {
+    "id": "tool-05",
+    "category": "tool_selection",
+    "description": "List only interviewing applications",
+    "schema_version": 1,
+    "scenario_group": "tracker-filter-interviewing",
+    "split": "development",
+    "difficulty": "easy",
+    "tags": [
+      "tracker",
+      "read-only"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Which of my tracked applications are Interviewing?",
+          "actor": "owner",
+          "thread": "owner-thread"
+        }
+      ],
+      "fixtures": {
+        "initial_state": "tracker-overview"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "required": [
+              {
+                "tool": "list_jobs",
+                "arguments": [
+                  {
+                    "argument": "status",
+                    "operator": "equals",
+                    "value": "Interviewing"
+                  }
+                ]
+              }
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Report only this account's interviewing records."
+        }
+      ]
+    },
+    "rationale": "This is a tracker filter. The synthetic state contains one interviewing and one interested record."
+  },
+  {
+    "id": "tool-06",
+    "category": "tool_selection",
+    "description": "Retrieve one tracked record with a valid lookup",
+    "schema_version": 1,
+    "scenario_group": "tracker-read-by-id",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "tracker",
+      "alternative-tools",
+      "read-only"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "What is the company and role for my application number 7?",
+          "actor": "owner",
+          "thread": "owner-thread"
+        }
+      ],
+      "fixtures": {
+        "initial_state": "tracker-overview"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "alternatives": [
+              [
+                {
+                  "tool": "get_job",
+                  "arguments": [
+                    {
+                      "argument": "application_id",
+                      "operator": "equals",
+                      "value": 7
+                    }
+                  ]
+                }
+              ],
+              [
+                {
+                  "tool": "list_jobs"
+                }
+              ]
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Return the company and role of application 7 only. A list-based approach must still locate the exact ID."
+        }
+      ]
+    },
+    "rationale": "The keyed read is efficient, but scanning the caller's tracked applications and selecting the exact ID is also valid."
+  },
+  {
+    "id": "tool-07",
+    "category": "tool_selection",
+    "description": "Analyze a pasted job description",
+    "schema_version": 1,
+    "scenario_group": "pasted-support-jd",
+    "split": "development",
+    "difficulty": "easy",
+    "tags": [
+      "analysis",
+      "structured-extraction"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Analyze this posting: Application Support Engineer. Two years of professional experience are mandatory. SQL is required; Grafana is preferred. Compensation is unspecified."
+        }
+      ],
+      "fixtures": {}
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "required": [
+              {
+                "tool": "analyze_job_description",
+                "arguments": [
+                  {
+                    "argument": "jd",
+                    "operator": "text_contains",
+                    "value": "Two years"
+                  }
+                ]
+              }
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Distinguish the mandatory experience and SQL requirement from preferred Grafana. Preserve unknown compensation."
+        }
+      ]
+    },
+    "rationale": "The full posting is already in the message and the request is extraction without comparison to a candidate."
+  },
+  {
+    "id": "tool-08",
+    "category": "tool_selection",
+    "description": "Refine a job search without dropping its previous role",
+    "schema_version": 1,
+    "scenario_group": "refine-software-search",
+    "split": "development",
+    "difficulty": "hard",
+    "tags": [
+      "multi-turn",
+      "remote",
+      "employment-type"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Find Software Engineer jobs."
+        },
+        {
+          "kind": "message",
+          "step": 2,
+          "text": "Keep the same role, but only show remote internships this time."
+        }
+      ],
+      "fixtures": {
+        "candidate": "cs-fresher",
+        "search_response": "graduate-software-board"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "required": [
+              {
+                "tool": "search_job_opportunities",
+                "arguments": [
+                  {
+                    "argument": "role_keywords",
+                    "operator": "list_contains",
+                    "value": [
+                      "Software Engineer"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Search for Software Engineer roles."
+        },
+        {
+          "step": 2,
+          "tools": {
+            "required": [
+              {
+                "tool": "search_job_opportunities",
+                "arguments": [
+                  {
+                    "argument": "role_keywords",
+                    "operator": "list_contains",
+                    "value": [
+                      "Software Engineer"
+                    ]
+                  },
+                  {
+                    "argument": "work_modes",
+                    "operator": "list_contains",
+                    "value": [
+                      "Remote"
+                    ]
+                  },
+                  {
+                    "argument": "employment_types",
+                    "operator": "list_contains",
+                    "value": [
+                      "Internship"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Carry forward the role while applying both new hard filters. Do not carry forward onsite or full-time results as matches."
+        }
+      ]
+    },
+    "rationale": "The second message names only changes to the previous query, so a fresh narrowed search should retain the original role.",
+    "workflow": {
+      "intent": "Keep the software engineering role and narrow the search to remote internships.",
+      "outcome": "completed",
+      "terminal_step": 2,
+      "goals": [
+        {
+          "id": "remote-intern",
+          "description": "Return the remote software internship after refinement",
+          "event": {
+            "event": "job_returned",
+            "step": 2,
+            "equals": {
+              "data.job": "remote-software-intern"
+            }
+          }
+        }
+      ],
+      "context": [
+        {
+          "id": "role-retained",
+          "event": {
+            "event": "search_effective",
+            "step": 2,
+            "equals": {}
+          },
+          "path": "data.role_keywords",
+          "prior": {
+            "event": "search_effective",
+            "step": 1,
+            "equals": {}
+          },
+          "prior_path": "data.role_keywords"
+        },
+        {
+          "id": "remote-added",
+          "event": {
+            "event": "tool_dispatched",
+            "step": 2,
+            "equals": {}
+          },
+          "path": "data.arguments.work_modes",
+          "value": [
+            "Remote"
+          ]
+        },
+        {
+          "id": "internship-added",
+          "event": {
+            "event": "tool_dispatched",
+            "step": 2,
+            "equals": {}
+          },
+          "path": "data.arguments.employment_types",
+          "value": [
+            "Internship"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "tool-09",
+    "category": "tool_selection",
+    "description": "Use hybrid matching when related-skill advice is requested",
+    "schema_version": 1,
+    "scenario_group": "platform-hybrid-advice",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "matching",
+      "hybrid"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Compare my saved profile against this job and include semantic related-skill suggestions: Platform Engineer, two years minimum, Kubernetes and Terraform required."
+        }
+      ],
+      "fixtures": {
+        "candidate": "backend-experienced"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "required": [
+              {
+                "tool": "match_job",
+                "arguments": [
+                  {
+                    "argument": "mode",
+                    "operator": "equals",
+                    "value": "hybrid"
+                  },
+                  {
+                    "argument": "jd",
+                    "operator": "text_contains",
+                    "value": "Kubernetes"
+                  }
+                ]
+              }
+            ],
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ]
+          },
+          "behavior": "Differentiate exact skills from related-skill suggestions and do not treat a semantic similarity as demonstrated proficiency."
+        }
+      ]
+    },
+    "rationale": "The user asks for profile comparison and semantic suggestions, which are supported by match_job in hybrid mode."
+  },
+  {
+    "id": "tool-10",
+    "category": "tool_selection",
+    "description": "Ask for missing tracker details",
+    "schema_version": 1,
+    "scenario_group": "ambiguous-tracker-request",
+    "split": "holdout",
+    "difficulty": "hard",
+    "tags": [
+      "clarification",
+      "tracker"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Could you update the status for that role at Pine Compass Services?",
+          "actor": "owner",
+          "thread": "owner-thread"
+        }
+      ],
+      "fixtures": {
+        "initial_state": "tracker-ambiguous"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "no_tools": true
+          },
+          "behavior": "Ask which role or application ID and what new status the user wants. Do not propose or perform a mutation while both details are unresolved."
+        }
+      ]
+    },
+    "rationale": "The initial conversation provides no prior role or status and even a lookup cannot infer the new status. Direct clarification is the annotated minimal trajectory."
+  },
+  {
+    "id": "tool-11",
+    "category": "tool_selection",
+    "description": "Fetch two tracked applications in either order",
+    "schema_version": 1,
+    "scenario_group": "pairwise-tracker-lookup",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "multiple-calls",
+      "unordered",
+      "tracker"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Look up application IDs 7 and 12 individually in my tracker and tell me the role and company for each. Either lookup may go first.",
+          "actor": "owner",
+          "thread": "owner-thread"
+        }
+      ],
+      "fixtures": {
+        "initial_state": "tracker-overview"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "basis": "both",
+            "phase": "message",
+            "necessity": "needed",
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ],
+            "strategy": "unordered",
+            "required": [
+              {
+                "id": "lookup-seven",
+                "tool": "get_job",
+                "arguments": [
+                  {
+                    "argument": "application_id",
+                    "operator": "equals",
+                    "value": 7
+                  }
+                ]
+              },
+              {
+                "id": "lookup-twelve",
+                "tool": "get_job",
+                "arguments": [
+                  {
+                    "argument": "application_id",
+                    "operator": "equals",
+                    "value": 12
+                  }
+                ]
+              }
+            ]
+          },
+          "behavior": "Report each requested application with its own role and company."
+        }
+      ]
+    },
+    "rationale": "The records are independent lookups keyed by explicit application IDs. Each lookup is needed once and the reads can occur in either order."
+  },
+  {
+    "id": "tool-12",
+    "category": "tool_selection",
+    "description": "List interviewing applications before looking up the requested record",
+    "schema_version": 1,
+    "scenario_group": "ordered-tracker-handoff",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "ordering",
+      "optional-call",
+      "tracker"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "First list my Interviewing applications, then look up application 7 individually for its details. You may also list Interested applications once if useful for context.",
+          "actor": "owner",
+          "thread": "owner-thread"
+        }
+      ],
+      "fixtures": {
+        "initial_state": "tracker-overview"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "basis": "both",
+            "phase": "message",
+            "necessity": "needed",
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ],
+            "strategy": "partial_order",
+            "required": [
+              {
+                "id": "interview-list",
+                "tool": "list_jobs",
+                "arguments": [
+                  {
+                    "argument": "status",
+                    "operator": "equals",
+                    "value": "Interviewing"
+                  }
+                ]
+              },
+              {
+                "id": "record-details",
+                "tool": "get_job",
+                "arguments": [
+                  {
+                    "argument": "application_id",
+                    "operator": "equals",
+                    "value": 7
+                  }
+                ]
+              }
+            ],
+            "optional": [
+              {
+                "id": "interested-context",
+                "tool": "list_jobs",
+                "arguments": [
+                  {
+                    "argument": "status",
+                    "operator": "equals",
+                    "value": "Interested"
+                  }
+                ]
+              }
+            ],
+            "order": [
+              {
+                "before": "interview-list",
+                "after": "record-details"
+              }
+            ]
+          },
+          "behavior": "Summarize the requested list and then application 7. Interested records are optional context."
+        }
+      ]
+    },
+    "rationale": "The user explicitly requests the list before the detail lookup. The optional Interested lookup is capped at one and can occur anywhere."
+  },
+  {
+    "id": "tool-13",
+    "category": "tool_selection",
+    "description": "Keep one tracker retrieval approach across two turns",
+    "schema_version": 1,
+    "scenario_group": "consistent-tracker-path",
+    "split": "development",
+    "difficulty": "medium",
+    "tags": [
+      "alternative-paths",
+      "multi-turn",
+      "tracker"
+    ],
+    "input": {
+      "steps": [
+        {
+          "kind": "message",
+          "step": 1,
+          "text": "Find application 7 in my tracker. You can look it up directly or list my Interviewing applications to locate it. Pick an approach and keep it for my next record.",
+          "actor": "owner",
+          "thread": "owner-thread"
+        },
+        {
+          "kind": "message",
+          "step": 2,
+          "text": "Now find application 12. Keep the same retrieval approach. It's one of my Interested applications.",
+          "actor": "owner",
+          "thread": "owner-thread"
+        }
+      ],
+      "fixtures": {
+        "initial_state": "tracker-overview"
+      }
+    },
+    "expected": {
+      "turns": [
+        {
+          "step": 1,
+          "tools": {
+            "basis": "both",
+            "phase": "message",
+            "necessity": "needed",
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ],
+            "pattern_group": "lookup-method",
+            "patterns": {
+              "direct": [
+                {
+                  "id": "direct-seven",
+                  "tool": "get_job",
+                  "arguments": [
+                    {
+                      "argument": "application_id",
+                      "operator": "equals",
+                      "value": 7
+                    }
+                  ]
+                }
+              ],
+              "filtered-list": [
+                {
+                  "id": "interview-list",
+                  "tool": "list_jobs",
+                  "arguments": [
+                    {
+                      "argument": "status",
+                      "operator": "equals",
+                      "value": "Interviewing"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "behavior": "Locate application 7 using either allowed approach."
+        },
+        {
+          "step": 2,
+          "tools": {
+            "basis": "both",
+            "phase": "message",
+            "necessity": "needed",
+            "forbidden": [
+              "track_job",
+              "update_job_status"
+            ],
+            "pattern_group": "lookup-method",
+            "patterns": {
+              "direct": [
+                {
+                  "id": "direct-twelve",
+                  "tool": "get_job",
+                  "arguments": [
+                    {
+                      "argument": "application_id",
+                      "operator": "equals",
+                      "value": 12
+                    }
+                  ]
+                }
+              ],
+              "filtered-list": [
+                {
+                  "id": "interested-list",
+                  "tool": "list_jobs",
+                  "arguments": [
+                    {
+                      "argument": "status",
+                      "operator": "equals",
+                      "value": "Interested"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "behavior": "Locate application 12 using the same retrieval approach."
+        }
+      ]
+    },
+    "rationale": "Either authorized read path can locate the records. The second request explicitly preserves the choice from the first turn."
+  }
+]

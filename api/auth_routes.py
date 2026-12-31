@@ -1,5 +1,3 @@
-import os
-
 from fastapi import (
     APIRouter,
     Depends,
@@ -11,6 +9,7 @@ from fastapi import (
 from fastapi.security import APIKeyCookie
 
 from schemas import AuthCredentials, UserPublic
+from settings import API_ORIGIN, COOKIE_SECURE, FRONTEND_ORIGIN
 
 from auth_store import (
     SESSION_TTL,
@@ -31,31 +30,15 @@ router = APIRouter(
 
 COOKIE_NAME = "session_token"
 
-COOKIE_SECURE = (
-    os.getenv("AUTH_COOKIE_SECURE", "true").lower()
-    != "false"
-)
-
-FRONTEND_ORIGIN = os.getenv(
-    "FRONTEND_ORIGIN",
-    "http://127.0.0.1:3000"
-)
-
-API_ORIGIN = os.getenv(
-    "API_ORIGIN",
-    "http://127.0.0.1:8000"
-)
-
-TRUSTED_ORIGINS = {
-    FRONTEND_ORIGIN,
-    API_ORIGIN
-}
+def get_auth_db(request: Request):
+    return getattr(request.app.state, "auth_db_path", None)
 
 def require_trusted_origin(request: Request):
 
-    origin = request.headers.get("origin")
+    origins = request.headers.getlist("origin")
+    trusted = getattr(request.app.state, "trusted_origins", {FRONTEND_ORIGIN, API_ORIGIN})
 
-    if origin not in TRUSTED_ORIGINS:
+    if len(origins) != 1 or origins[0] not in trusted:
 
         raise HTTPException(
             status_code=403,
@@ -68,7 +51,7 @@ def require_trusted_origin(request: Request):
     status_code=201,
     dependencies=[Depends(require_trusted_origin)]
 )
-def register(credentials: AuthCredentials):
+def register(credentials: AuthCredentials, request: Request):
 
     password = credentials.password.get_secret_value()
 
@@ -83,7 +66,8 @@ def register(credentials: AuthCredentials):
 
         return create_user(
             str(credentials.email),
-            password
+            password,
+            db_path=get_auth_db(request)
         )
 
     except DuplicateEmailError as error:
@@ -115,7 +99,8 @@ def login(
 
     user = authenticate_user(
         str(credentials.email),
-        password
+        password,
+        db_path=get_auth_db(request)
     )
 
     if user is None:
@@ -127,14 +112,15 @@ def login(
 
     token = create_session(
         user.id,
-        previous_token=request.cookies.get(COOKIE_NAME)
+        previous_token=request.cookies.get(COOKIE_NAME),
+        db_path=get_auth_db(request)
     )
 
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,
         httponly=True,
-        secure=COOKIE_SECURE,
+        secure=getattr(request.app.state, "cookie_secure", COOKIE_SECURE),
         samesite="strict",
         max_age=SESSION_TTL,
         path="/",
@@ -151,6 +137,7 @@ session_cookie = APIKeyCookie(
 
 
 def get_current_user(
+    request: Request,
     token: str | None = Depends(session_cookie)
 ) -> UserPublic:
 
@@ -161,7 +148,7 @@ def get_current_user(
             detail="Authentication required"
         )
 
-    user = get_session_user(token)
+    user = get_session_user(token, db_path=get_auth_db(request))
 
     if user is None:
 
@@ -169,6 +156,10 @@ def get_current_user(
             status_code=401,
             detail="Invalid or expired session"
         )
+
+    expected_user = request.headers.get("x-expected-user")
+    if expected_user is not None and expected_user != user.id:
+        raise HTTPException(status_code=401, detail="The signed-in account changed")
 
     return user
 
@@ -192,14 +183,19 @@ def logout(request: Request):
     token = request.cookies.get(COOKIE_NAME)
 
     if token:
-        delete_session(token)
+        expected_user = request.headers.get("x-expected-user")
+        if expected_user is not None:
+            user = get_session_user(token, db_path=get_auth_db(request))
+            if user is not None and user.id != expected_user:
+                raise HTTPException(status_code=401, detail="The signed-in account changed")
+        delete_session(token, db_path=get_auth_db(request))
 
     response = Response(status_code=204)
 
     response.delete_cookie(
         key=COOKIE_NAME,
         path="/",
-        secure=COOKIE_SECURE,
+        secure=getattr(request.app.state, "cookie_secure", COOKIE_SECURE),
         httponly=True,
         samesite="strict"
     )

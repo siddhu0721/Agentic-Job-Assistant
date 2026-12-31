@@ -1,0 +1,116 @@
+{
+  "grounded-01": [
+    {
+      "tool": "analyze_job_description",
+      "path": [
+        "data",
+        "role"
+      ],
+      "expected": "Observability Engineer"
+    },
+    {
+      "tool": "analyze_job_description",
+      "path": [
+        "data",
+        "salary"
+      ],
+      "expected": null
+    },
+    {
+      "tool": "analyze_job_description",
+      "path": [
+        "data",
+        "application_deadline"
+      ],
+      "expected": null
+    },
+    {
+      "tool": "analyze_job_description",
+      "path": [
+        "data",
+        "work_mode"
+      ],
+      "expected": null
+    }
+  ],
+  "grounded-02": [
+    {
+      "tool": "search_job_opportunities",
+      "path": [
+        "data",
+        "matching_count"
+      ],
+      "expected": 0
+    },
+    {
+      "tool": "search_job_opportunities",
+      "path": [
+        "data",
+        "jobs"
+      ],
+      "expected": []
+    },
+    {
+      "tool": "search_job_opportunities",
+      "path": [
+        "data",
+        "failed_sources"
+      ],
+      "expected": []
+    }
+  ],
+  "grounded-03": [
+    {
+      "tool": "search_job_opportunities",
+      "path": [
+        "data",
+        "jobs",
+        "job_id"
+      ],
+      "expected": [
+        "124"
+      ]
+    },
+    {
+      "tool": "search_job_opportunities",
+      "path": [
+        "data",
+        "failed_sources"
+      ],
+      "expected": [
+        "lever:granule-forge",
+        "greenhouse:scarlet-hinge"
+      ]
+    },
+    {
+      "tool": "search_job_opportunities",
+      "path": [
+        "data",
+        "web_verification",
+        "unavailable"
+      ],
+      "expected": 1
+    }
+  ],
+  "grounded-04": [
+    {
+      "tool": "analyze_job_description",
+      "path": [
+        "data",
+        "required_skills"
+      ],
+      "expected": [
+        "SQL",
+        "incident documentation"
+      ]
+    },
+    {
+      "tool": "analyze_job_description",
+      "path": [
+        "data",
+        "salary"
+      ],
+      "expected": null
+    }
+  ]
+}

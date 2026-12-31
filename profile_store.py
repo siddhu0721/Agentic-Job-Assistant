@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -121,9 +119,9 @@ class ProfileNotConfiguredError(Exception):
     pass
 
 
-def load_profile() -> CandidateProfile:
+def load_profile(path: str | Path | None = None) -> CandidateProfile:
 
-    profile = get_active_profile()
+    profile = get_active_profile() if path is None else read_model(Path(path), CandidateProfile)
 
     if profile is None:
         raise ProfileNotConfiguredError(

@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from langgraph.checkpoint.sqlite import SqliteSaver
 
-from llm import model
+from llm import get_model
 from tools import create_tools
 from graph_agent import (
     build_graph,
@@ -22,7 +22,7 @@ def main():
         profile_path="data/demo_profile.json"
     )
 
-    model_with_tools = model.bind_tools(tools)
+    model_with_tools = get_model().bind_tools(tools)
 
     thread_id = input(
         "Enter thread ID (default: demo): "

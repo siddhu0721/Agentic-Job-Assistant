@@ -1,13 +1,10 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./generated-api";
-
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ??
-  "http://127.0.0.1:8000";
+import { API_URL, ApiError, apiFetch, responseError } from "./http";
 
 const api = createClient<paths>({
-  baseUrl: BASE_URL,
-  credentials: "include",
+  baseUrl: API_URL,
+  fetch: apiFetch,
 });
 
 export type InventoryRecord =
@@ -52,13 +49,14 @@ export async function getInventory(
 
 
 export async function searchJobs(body: SearchRequest) {
-  const { data, response } = await api.POST("/jobs/search", {
+  const { data, error, response } = await api.POST("/jobs/search", {
     body,
   });
 
   if (!response.ok || data === undefined) {
-    throw new Error(
-      `Job search failed (${response.status})`
+    throw new ApiError(
+      response.status,
+      typeof error?.detail === "string" ? error.detail : `Job search failed (${response.status})`
     );
   }
 
@@ -218,19 +216,16 @@ export async function parseResume(
 
   formData.append("file", file);
 
-  const response = await fetch(
-    `${BASE_URL}/profile/parse-resume`,
+  const response = await apiFetch(
+    `${API_URL}/profile/parse-resume`,
     {
         method: "POST",
         body: formData,
-        credentials: "include",
     }
   );
 
   if (!response.ok) {
-    throw new Error(
-      `Resume extraction failed (${response.status})`
-    );
+    throw await responseError(response, "Resume extraction failed.");
   }
 
   return await response.json() as CandidateProfile;

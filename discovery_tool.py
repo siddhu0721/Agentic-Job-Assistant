@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from typing import Literal
 
 from langchain_core.tools import tool
@@ -6,6 +7,11 @@ from schemas import JobSearchCriteria, RankedJob
 from profile_store import load_profile
 from source_registry import get_job_sources
 from discovery_pipeline import search_jobs
+from job_cache import JobCache
+from job_inventory import JobInventory
+from job_filters import contains_keyword
+from observability import sample
+from personalized_search import active_search
 from ranking import rank_analyzed_jobs
 from web_discovery import search_web_leads
 from web_verification import verify_web_leads
@@ -18,6 +24,7 @@ def summarize_job(job: RankedJob) -> dict:
 
     source = job.item.source_job
     extracted = job.item.analysis.job
+    match = job.item.analysis.result.exact_match
 
     return {
         "source": source.source,
@@ -31,6 +38,9 @@ def summarize_job(job: RankedJob) -> dict:
         "work_mode": extracted.work_mode,
 
         "eligibility": job.eligibility_group,
+        "eligibility_status": match.eligibility_status,
+        "eligibility_checks": [{"criterion": check.criterion, "status": check.status}
+                               for check in match.eligibility_checks],
         "relevance_score": job.relevance_score,
 
         "required_coverage": job.required_coverage,
@@ -61,11 +71,13 @@ def check_filter(
 
     return "mismatch"
 
-def create_discovery_tool(profile_path: str):
+def create_discovery_tool(
+    profile_path=None, *, profile_loader=None, preferences_loader=None, storage=None,
+):
 
     @tool
     def search_job_opportunities(
-        role_keywords: list[str],
+        role_keywords: list[str] | None = None,
         excluded_title_keywords: list[str] | None = None,
         preferred_locations: list[str] | None = None,
         employment_types: list[
@@ -85,6 +97,8 @@ def create_discovery_tool(profile_path: str):
         profile, and return ranked recommendations.
 
         Use role_keywords for relevant job titles and domain synonyms.
+        Omit criteria to use saved preferences. Only put public job titles,
+        skills and locations in web_query.
         Use employment_types and work_modes for strict requirements.
         Preferred locations are soft preferences.
 
@@ -97,17 +111,32 @@ def create_discovery_tool(profile_path: str):
         if not 1 <= max_results <= 20:
             raise ValueError("max_results must be between 1 and 20")
 
-        candidate = load_profile(profile_path)
-
-        criteria = JobSearchCriteria(
-            role_keywords=role_keywords,
-            excluded_title_keywords=excluded_title_keywords or [],
-            preferred_locations=preferred_locations or []
-        )
+        candidate = profile_loader() if profile_loader else load_profile(profile_path)
+        if candidate is None:
+            raise ValueError("There is no saved profile. Import your résumé and save the draft in Profile first.")
+        search = active_search.get()
+        preferences = (preferences_loader() if preferences_loader else None) or JobSearchCriteria()
+        if search is not None and excluded_title_keywords is None:
+            requested = [*(role_keywords or ()), *search.work_modes, *search.employment_types]
+            if "Internship" in search.employment_types:
+                requested.extend(("Intern", "Internships"))
+            excluded_title_keywords = [
+                keyword for keyword in preferences.excluded_title_keywords
+                if not any(contains_keyword(term, keyword) for term in requested)
+            ]
+        explicit = {
+            "role_keywords": role_keywords,
+            "excluded_title_keywords": excluded_title_keywords,
+            "preferred_locations": preferred_locations,
+        }
+        criteria = preferences.model_copy(update={
+            key: value for key, value in explicit.items() if value is not None
+        })
 
         sources = get_job_sources()
 
         verification = VerificationResult()
+        verification_started_at = None
         web_search_error = None
 
         if web_query:
@@ -130,7 +159,7 @@ def create_discovery_tool(profile_path: str):
                 web_search_error = type(e).__name__
 
             else:
-
+                verification_started_at = datetime.now(timezone.utc)
                 verification = verify_web_leads(
                     leads,
                     company_names
@@ -150,7 +179,10 @@ def create_discovery_tool(profile_path: str):
             candidate=candidate,
             criteria=criteria,
             additional_jobs=verification.jobs,
-            unavailable_keys=unavailable_keys
+            unavailable_keys=unavailable_keys,
+            verification_started_at=verification_started_at,
+            inventory=JobInventory(storage.inventory_db) if storage else None,
+            cache=JobCache(storage.analysis_cache_db) if storage else None,
         )
 
         ranked = rank_analyzed_jobs(
@@ -161,13 +193,15 @@ def create_discovery_tool(profile_path: str):
 
         matches = []
         needs_verification = []
+        eligibility = {"eligible": 0, "ineligible": 0, "needs_review": 0}
 
         for job in ranked:
 
+            eligibility[job.eligibility_group] += 1
             if job.eligibility_group == "ineligible":
                 continue
 
-            if eligible_only and job.eligibility_group != "eligible":
+            if eligible_only and job.eligibility_group != "eligible" and search is None:
                 continue
 
             extracted = job.item.analysis.job
@@ -187,8 +221,17 @@ def create_discovery_tool(profile_path: str):
                 continue
 
             summary = summarize_job(job)
+            reasons = [
+                field for field, outcome in zip(("employment_type_unknown", "work_mode_unknown"), checks)
+                if outcome == "unknown"
+            ]
+            if search is not None and job.eligibility_group == "needs_review" and (
+                eligible_only or search.eligibility_requested or summary["eligibility_status"] == "Needs review"
+            ):
+                reasons.append("eligibility_not_confirmed")
 
-            if "unknown" in checks:
+            if reasons:
+                summary["verification_reasons"] = reasons
                 needs_verification.append(summary)
             else:
                 matches.append(summary)
@@ -196,9 +239,21 @@ def create_discovery_tool(profile_path: str):
         selected = matches[:max_results]
 
         remaining = max_results - len(selected)
+        unverified = len(verification.failed) + len(verification.unsupported)
+        discovered = len(result.discovery.jobs)
+        verified = len({(job.source, job.board_token, job.source_job_id) for job in result.discovery.jobs})
+        sample(
+            "discovery_results", None, search_path="personalized" if search is not None else "generic",
+            discovery_counts={
+                "retrieved": discovered + unverified, "verified": verified, "unverified": unverified,
+                "eligible": eligibility["eligible"], "ineligible": eligibility["ineligible"],
+                "uncertain": eligibility["needs_review"], "recommended": len(selected),
+            },
+        )
 
         return {
-            "discovered_count": len(result.discovery.jobs),
+            "search_path": "personalized" if search is not None else "verified_discovery",
+            "discovered_count": discovered,
             "filtered_count": len(result.filtering.jobs),
             "analyzed_count": len(result.analysis.analyzed),
             "failed_sources": list(result.discovery.failed_sources),
@@ -209,9 +264,11 @@ def create_discovery_tool(profile_path: str):
 
             "matching_count": len(matches),
             "unverified_count": len(needs_verification),
+            "eligibility_counts": eligibility,
 
             "jobs": selected,
-            "needs_verification": needs_verification[:remaining],
+            "best_match": next((job for job in selected if job["eligibility"] == "eligible"), None),
+            "needs_verification": needs_verification[:max_results if search is not None else remaining],
             "web_verification": {
                 "requested": web_query is not None,
                 "search_error": web_search_error,

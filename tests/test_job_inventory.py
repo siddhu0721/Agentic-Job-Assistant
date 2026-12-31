@@ -1,5 +1,6 @@
 from job_inventory import JobInventory
 from schemas import DiscoveredJob
+from datetime import datetime, timedelta, timezone
 
 
 def make_job(description="Python required"):
@@ -79,3 +80,16 @@ def test_failed_source_preserves_status(tmp_path):
     records = inventory.list_inventory()
 
     assert records[0].status == "observed"
+
+
+def test_stale_unavailable_evidence_does_not_erase_new_observation(tmp_path):
+    inventory = JobInventory(tmp_path / "inventory.db")
+    job = make_job()
+    earlier = datetime.now(timezone.utc) - timedelta(minutes=1)
+    inventory.record_discovery([job], ["greenhouse:example"])
+    key = (job.source, job.board_token, job.source_job_id)
+    report = inventory.record_discovery(
+        [], [], unavailable_keys=[key], verification_started_at=earlier
+    )
+    assert report.marked_unavailable_count == 0
+    assert inventory.list_inventory()[0].status == "observed"

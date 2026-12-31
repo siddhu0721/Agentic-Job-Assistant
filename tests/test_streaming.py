@@ -1,5 +1,7 @@
+import asyncio
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -62,4 +64,31 @@ def test_streaming_endpoint():
             ].startswith("text/event-stream")
 
             assert "event: progress\n" in response.text
-            assert "event: state\n" in response.text
+            assert response.text.count("event: state\n") == 1
+
+
+def test_disconnect_leaves_accepted_operation_running():
+    started = Event()
+    release = Event()
+    finished = Event()
+
+    def operation(emit):
+        started.set()
+        if not release.wait(5):
+            raise RuntimeError("Test did not release operation")
+        emit("progress", {"stage": "tool", "status": "finished"})
+        finished.set()
+        return ChatResponse(thread_id=uuid4(), status="ready", messages=[])
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        async def disconnect():
+            response = create_stream_response(executor, operation)
+            assert await anext(response.body_iterator) == ": connected\n\n"
+            assert await asyncio.to_thread(started.wait, 3)
+            await response.body_iterator.aclose()
+
+        try:
+            asyncio.run(disconnect())
+        finally:
+            release.set()
+        assert finished.wait(3)

@@ -4,6 +4,7 @@ from schemas import (
     MatchResult,
     EligibilityCheck
 )
+import re
 
 
 SKILL_ALIASES = {
@@ -30,8 +31,7 @@ def normalize_skill(skill: str) -> str:
     return SKILL_ALIASES.get(skill, skill)
 
 
-def get_candidate_skills(candidate: CandidateProfile) -> set[str]:
-
+def get_candidate_skill_labels(candidate: CandidateProfile) -> dict[str, str]:
     skills = list(candidate.skills)
 
     for exp in candidate.experience:
@@ -40,11 +40,15 @@ def get_candidate_skills(candidate: CandidateProfile) -> set[str]:
     for project in candidate.projects:
         skills.extend(project.technologies)
 
-    return {
-        normalize_skill(skill)
-        for skill in skills
-        if skill.strip()
-    }
+    labels = {}
+    for skill in skills:
+        if skill.strip():
+            labels.setdefault(normalize_skill(skill), skill.strip())
+    return labels
+
+
+def get_candidate_skills(candidate: CandidateProfile) -> set[str]:
+    return set(get_candidate_skill_labels(candidate))
 
 
 def match_skills(required: list[str], available: set[str]) -> tuple[list[str], list[str]]:
@@ -152,6 +156,9 @@ def check_branch(candidate: CandidateProfile, job: JobDescription) -> Eligibilit
         status = "Met"
 
     elif not branches or None in branches:
+        status = "Unknown"
+
+    elif any(re.search(r"\b(?:related|relevant|equivalent|similar|allied)\b", branch) for branch in required):
         status = "Unknown"
 
     else:

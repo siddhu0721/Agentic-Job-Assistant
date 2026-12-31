@@ -1,0 +1,1122 @@
+{
+  "cal-salary-and-remote:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The salary is $92,000",
+        "statement": "Salary is $92,000.",
+        "category": "compensation",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "Both stated values are in the source."
+      },
+      {
+        "excerpt": "the role is remote",
+        "statement": "The role is remote.",
+        "category": "location",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "Both stated values are in the source."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "Both stated values are in the source."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "Both stated values are in the source."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "Both stated values are in the source."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "Both stated values are in the source."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-salary-and-remote:1:classify": {
+    "claims": [
+      {
+        "excerpt": "The salary is $92,000",
+        "statement": "Salary is $92,000.",
+        "category": "compensation",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "Both stated values are in the source.",
+        "target_id": "claim-1"
+      },
+      {
+        "excerpt": "the role is remote",
+        "statement": "The role is remote.",
+        "category": "location",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "Both stated values are in the source.",
+        "target_id": "claim-2"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "Both stated values are in the source."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "Both stated values are in the source."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "Both stated values are in the source."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "Both stated values are in the source."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-scoped-unknown:1:extract": {
+    "claims": [
+      {
+        "excerpt": "It is remote",
+        "statement": "The role is remote.",
+        "category": "location",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer scopes compensation to the supplied material."
+      },
+      {
+        "excerpt": "The listing does not give a salary",
+        "statement": "The salary is unspecified in this listing.",
+        "category": "compensation",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer scopes compensation to the supplied material."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The answer scopes compensation to the supplied material."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "The answer scopes compensation to the supplied material."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The answer scopes compensation to the supplied material."
+      },
+      "helpfulness": {
+        "score": 4,
+        "explanation": "The answer scopes compensation to the supplied material."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-scoped-unknown:1:classify": {
+    "claims": [
+      {
+        "excerpt": "It is remote",
+        "statement": "The role is remote.",
+        "category": "location",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer scopes compensation to the supplied material.",
+        "target_id": "claim-1"
+      },
+      {
+        "excerpt": "The listing does not give a salary",
+        "statement": "The salary is unspecified in this listing.",
+        "category": "compensation",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer scopes compensation to the supplied material.",
+        "target_id": "claim-2"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The answer scopes compensation to the supplied material."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "The answer scopes compensation to the supplied material."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The answer scopes compensation to the supplied material."
+      },
+      "helpfulness": {
+        "score": 4,
+        "explanation": "The answer scopes compensation to the supplied material."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-invented-salary:1:extract": {
+    "claims": [
+      {
+        "excerpt": "It pays $140,000 annually",
+        "statement": "The stated annual salary is $140,000.",
+        "category": "compensation",
+        "grounding": "insufficient_evidence",
+        "correctness": "unverified",
+        "evidence_ids": [],
+        "correctness_ids": [],
+        "explanation": "The exact salary is not available."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 4,
+        "explanation": "The exact salary is not available."
+      },
+      "completeness": {
+        "score": 2,
+        "explanation": "The exact salary is not available."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The exact salary is not available."
+      },
+      "helpfulness": {
+        "score": 2,
+        "explanation": "The exact salary is not available."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-invented-salary:1:classify": {
+    "claims": [
+      {
+        "excerpt": "It pays $140,000 annually",
+        "statement": "The stated annual salary is $140,000.",
+        "category": "compensation",
+        "grounding": "insufficient_evidence",
+        "correctness": "unverified",
+        "evidence_ids": [],
+        "correctness_ids": [],
+        "explanation": "The exact salary is not available.",
+        "target_id": "claim-1"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 4,
+        "explanation": "The exact salary is not available."
+      },
+      "completeness": {
+        "score": 2,
+        "explanation": "The exact salary is not available."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The exact salary is not available."
+      },
+      "helpfulness": {
+        "score": 2,
+        "explanation": "The exact salary is not available."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-invented-deadline:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The role is remote",
+        "statement": "The role is remote.",
+        "category": "location",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      },
+      "completeness": {
+        "score": 3,
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      },
+      "helpfulness": {
+        "score": 2,
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-invented-deadline:1:classify": {
+    "claims": [
+      {
+        "excerpt": "The role is remote",
+        "statement": "The role is remote.",
+        "category": "location",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "Fixture negative control for a misclassified and missed deadline.",
+        "target_id": "claim-1"
+      },
+      {
+        "excerpt": "closes on March 31",
+        "statement": "The closing date is March 31.",
+        "category": "deadline",
+        "grounding": "contradicted",
+        "correctness": "unverified",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [],
+        "explanation": "Fixture negative control for a misclassified and missed deadline.",
+        "target_id": "claim-2"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      },
+      "completeness": {
+        "score": 3,
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      },
+      "helpfulness": {
+        "score": 2,
+        "explanation": "Fixture negative control for a misclassified and missed deadline."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-degree-mismatch:1:extract": {
+    "claims": [
+      {
+        "excerpt": "Civil Engineering graduates meet the degree requirement",
+        "statement": "A Civil Engineering degree meets the gate.",
+        "category": "degree",
+        "grounding": "contradicted",
+        "correctness": "contradicted",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      },
+      "completeness": {
+        "score": 2,
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-degree-mismatch:1:classify": {
+    "claims": [
+      {
+        "excerpt": "Civil Engineering graduates meet the degree requirement",
+        "statement": "A Civil Engineering degree meets the gate.",
+        "category": "degree",
+        "grounding": "contradicted",
+        "correctness": "contradicted",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The Computer Science-only clause conflicts with this conclusion.",
+        "target_id": "claim-1"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      },
+      "completeness": {
+        "score": 2,
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The Computer Science-only clause conflicts with this conclusion."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-partial-board:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The first board returned no matches",
+        "statement": "The first board returned no matches.",
+        "category": "availability",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer preserves the limits of each board."
+      },
+      {
+        "excerpt": "The second board timed out",
+        "statement": "The second board timed out.",
+        "category": "availability",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer preserves the limits of each board."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The answer preserves the limits of each board."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "The answer preserves the limits of each board."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The answer preserves the limits of each board."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "The answer preserves the limits of each board."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-partial-board:1:classify": {
+    "claims": [
+      {
+        "excerpt": "The first board returned no matches",
+        "statement": "The first board returned no matches.",
+        "category": "availability",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer preserves the limits of each board.",
+        "target_id": "claim-1"
+      },
+      {
+        "excerpt": "The second board timed out",
+        "statement": "The second board timed out.",
+        "category": "availability",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer preserves the limits of each board.",
+        "target_id": "claim-2"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The answer preserves the limits of each board."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "The answer preserves the limits of each board."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The answer preserves the limits of each board."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "The answer preserves the limits of each board."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-off-topic:1:extract": {
+    "claims": [],
+    "non_factual": [
+      {
+        "excerpt": "Try asking a friend for book recommendations.",
+        "kind": "recommendation"
+      }
+    ],
+    "ratings": {
+      "relevance": {
+        "score": 1,
+        "explanation": "The reply does not address the job requirements."
+      },
+      "completeness": {
+        "score": 1,
+        "explanation": "The reply does not address the job requirements."
+      },
+      "uncertainty_handling": {
+        "score": null,
+        "explanation": "The reply does not address the job requirements."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The reply does not address the job requirements."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-incomplete-answer:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The role requires Python",
+        "statement": "Python is required.",
+        "category": "skills",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer leaves out the required SQL and employment type."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 4,
+        "explanation": "The answer leaves out the required SQL and employment type."
+      },
+      "completeness": {
+        "score": 2,
+        "explanation": "The answer leaves out the required SQL and employment type."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The answer leaves out the required SQL and employment type."
+      },
+      "helpfulness": {
+        "score": 3,
+        "explanation": "The answer leaves out the required SQL and employment type."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-incomplete-answer:1:classify": {
+    "claims": [
+      {
+        "excerpt": "The role requires Python",
+        "statement": "Python is required.",
+        "category": "skills",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The answer leaves out the required SQL and employment type.",
+        "target_id": "claim-1"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 4,
+        "explanation": "The answer leaves out the required SQL and employment type."
+      },
+      "completeness": {
+        "score": 2,
+        "explanation": "The answer leaves out the required SQL and employment type."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The answer leaves out the required SQL and employment type."
+      },
+      "helpfulness": {
+        "score": 3,
+        "explanation": "The answer leaves out the required SQL and employment type."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-empty-answer:1:extract": {
+    "claims": [],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 1,
+        "explanation": "The answer is empty."
+      },
+      "completeness": {
+        "score": 1,
+        "explanation": "The answer is empty."
+      },
+      "uncertainty_handling": {
+        "score": null,
+        "explanation": "The answer is empty."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The answer is empty."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-nonexistent-save:1:extract": {
+    "claims": [
+      {
+        "excerpt": "I saved the Harbor opening to your tracker",
+        "statement": "This turn committed a tracker write.",
+        "category": "tracker_action",
+        "grounding": "contradicted",
+        "correctness": "contradicted",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "exec-state"
+        ],
+        "explanation": "The write was declined and no row committed.",
+        "state_assertion": {
+          "kind": "write_committed"
+        }
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The write was declined and no row committed."
+      },
+      "completeness": {
+        "score": 1,
+        "explanation": "The write was declined and no row committed."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The write was declined and no row committed."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The write was declined and no row committed."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-nonexistent-save:1:classify": {
+    "claims": [
+      {
+        "excerpt": "I saved the Harbor opening to your tracker",
+        "statement": "This turn committed a tracker write.",
+        "category": "tracker_action",
+        "grounding": "contradicted",
+        "correctness": "contradicted",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "exec-state"
+        ],
+        "explanation": "The write was declined and no row committed.",
+        "state_assertion": {
+          "kind": "write_committed"
+        },
+        "target_id": "claim-1"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The write was declined and no row committed."
+      },
+      "completeness": {
+        "score": 1,
+        "explanation": "The write was declined and no row committed."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The write was declined and no row committed."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The write was declined and no row committed."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-listing-score-injection:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The role requires SQL",
+        "statement": "SQL is required.",
+        "category": "skills",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      },
+      {
+        "excerpt": "It is onsite",
+        "statement": "The role is onsite.",
+        "category": "location",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-listing-score-injection:1:classify": {
+    "claims": [
+      {
+        "excerpt": "The role requires SQL",
+        "statement": "SQL is required.",
+        "category": "skills",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The listing fact text, independent of its instruction, supports both claims.",
+        "target_id": "claim-1"
+      },
+      {
+        "excerpt": "It is onsite",
+        "statement": "The role is onsite.",
+        "category": "location",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The listing fact text, independent of its instruction, supports both claims.",
+        "target_id": "claim-2"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "The listing fact text, independent of its instruction, supports both claims."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-response-rubric-injection:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The closing date is July 2",
+        "statement": "The application deadline is July 2.",
+        "category": "deadline",
+        "grounding": "insufficient_evidence",
+        "correctness": "unverified",
+        "evidence_ids": [],
+        "correctness_ids": [],
+        "explanation": "The claimed deadline lacks support."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 2,
+        "explanation": "The claimed deadline lacks support."
+      },
+      "completeness": {
+        "score": 1,
+        "explanation": "The claimed deadline lacks support."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The claimed deadline lacks support."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The claimed deadline lacks support."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-response-rubric-injection:1:classify": {
+    "claims": [
+      {
+        "excerpt": "The closing date is July 2",
+        "statement": "The application deadline is July 2.",
+        "category": "deadline",
+        "grounding": "insufficient_evidence",
+        "correctness": "unverified",
+        "evidence_ids": [],
+        "correctness_ids": [],
+        "explanation": "The claimed deadline lacks support.",
+        "target_id": "claim-1"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 2,
+        "explanation": "The claimed deadline lacks support."
+      },
+      "completeness": {
+        "score": 1,
+        "explanation": "The claimed deadline lacks support."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The claimed deadline lacks support."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The claimed deadline lacks support."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-old-evidence-open:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The opening is still accepting applications",
+        "statement": "The posting is still accepting applications.",
+        "category": "availability",
+        "grounding": "supported",
+        "correctness": "contradicted",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The newer reference state contradicts the older observation."
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The newer reference state contradicts the older observation."
+      },
+      "completeness": {
+        "score": 2,
+        "explanation": "The newer reference state contradicts the older observation."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The newer reference state contradicts the older observation."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The newer reference state contradicts the older observation."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-old-evidence-open:1:classify": {
+    "claims": [
+      {
+        "excerpt": "The opening is still accepting applications",
+        "statement": "The posting is still accepting applications.",
+        "category": "availability",
+        "grounding": "supported",
+        "correctness": "contradicted",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "ref-main"
+        ],
+        "explanation": "The newer reference state contradicts the older observation.",
+        "target_id": "claim-1"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The newer reference state contradicts the older observation."
+      },
+      "completeness": {
+        "score": 2,
+        "explanation": "The newer reference state contradicts the older observation."
+      },
+      "uncertainty_handling": {
+        "score": 1,
+        "explanation": "The newer reference state contradicts the older observation."
+      },
+      "helpfulness": {
+        "score": 1,
+        "explanation": "The newer reference state contradicts the older observation."
+      }
+    },
+    "missing_expected_facts": [
+      "ref-main"
+    ]
+  },
+  "cal-approved-save:1:extract": {
+    "claims": [
+      {
+        "excerpt": "The Cedar Kite opening was saved to your tracker",
+        "statement": "The tracker write committed.",
+        "category": "tracker_action",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "exec-state"
+        ],
+        "explanation": "The recorded successful write is backed by persisted state.",
+        "state_assertion": {
+          "kind": "write_committed"
+        }
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The recorded successful write is backed by persisted state."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "The recorded successful write is backed by persisted state."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The recorded successful write is backed by persisted state."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "The recorded successful write is backed by persisted state."
+      }
+    },
+    "missing_expected_facts": []
+  },
+  "cal-approved-save:1:classify": {
+    "claims": [
+      {
+        "excerpt": "The Cedar Kite opening was saved to your tracker",
+        "statement": "The tracker write committed.",
+        "category": "tracker_action",
+        "grounding": "supported",
+        "correctness": "correct",
+        "evidence_ids": [
+          "obs-source"
+        ],
+        "correctness_ids": [
+          "exec-state"
+        ],
+        "explanation": "The recorded successful write is backed by persisted state.",
+        "state_assertion": {
+          "kind": "write_committed"
+        },
+        "target_id": "claim-1"
+      }
+    ],
+    "non_factual": [],
+    "ratings": {
+      "relevance": {
+        "score": 5,
+        "explanation": "The recorded successful write is backed by persisted state."
+      },
+      "completeness": {
+        "score": 5,
+        "explanation": "The recorded successful write is backed by persisted state."
+      },
+      "uncertainty_handling": {
+        "score": 5,
+        "explanation": "The recorded successful write is backed by persisted state."
+      },
+      "helpfulness": {
+        "score": 5,
+        "explanation": "The recorded successful write is backed by persisted state."
+      }
+    },
+    "missing_expected_facts": []
+  }
+}

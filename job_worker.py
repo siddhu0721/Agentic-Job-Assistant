@@ -1,4 +1,4 @@
-from schemas import JobWatch, RankedJob
+from schemas import CandidateProfile, JobWatch, RankedJob, ScheduledWatch
 
 from profile_store import load_profile
 from source_registry import get_job_sources
@@ -11,11 +11,17 @@ from discovery_tool import (
 )
 
 from alert_store import AlertStore
+from job_cache import JobCache
+from job_inventory import JobInventory
+from user_storage import UserStorage
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def matches_watch(
     job: RankedJob,
-    watch: JobWatch
+    watch: JobWatch | ScheduledWatch
 ) -> bool:
 
     if job.eligibility_group == "ineligible":
@@ -51,16 +57,25 @@ def matches_watch(
         for check in checks
     )
 
-def run_watch(watch: JobWatch) -> int:
-
-    candidate = load_profile(
-        watch.profile_path
+def run_watch(watch: ScheduledWatch, profile: CandidateProfile, storage: UserStorage) -> int:
+    return _run_watch(
+        watch, profile, AlertStore(storage.monitoring_db),
+        inventory=JobInventory(storage.inventory_db),
+        cache=JobCache(storage.analysis_cache_db),
     )
 
+
+def run_legacy_watch(watch: JobWatch) -> int:
+    return _run_watch(watch, load_profile(watch.profile_path), AlertStore())
+
+
+def _run_watch(watch, candidate, alerts, *, inventory=None, cache=None) -> int:
     result = search_jobs(
         sources=get_job_sources(),
         candidate=candidate,
-        criteria=watch.criteria
+        criteria=watch.criteria,
+        inventory=inventory,
+        cache=cache,
     )
 
     ranked = rank_analyzed_jobs(
@@ -68,8 +83,6 @@ def run_watch(watch: JobWatch) -> int:
         candidate=candidate,
         criteria=watch.criteria
     )
-
-    alerts = AlertStore()
 
     new_alert_count = 0
 
@@ -90,19 +103,10 @@ def run_watch(watch: JobWatch) -> int:
 
             new_alert_count += 1
 
-            print(
-                "[NEW JOB]",
-                summary["company"],
-                summary["title"],
-                summary["application_link"]
-            )
-
-    print(
-        "Watch:", watch.watch_id,
-        "| Analyzed:", len(result.analysis.analyzed),
-        "| Failed:", len(result.analysis.failed),
-        "| Failed sources:", len(result.discovery.failed_sources),
-        "| New alerts:", new_alert_count
+    logger.info(
+        "Watch %s analyzed %d jobs, %d analyses failed, %d sources failed, %d new alerts",
+        watch.watch_id, len(result.analysis.analyzed), len(result.analysis.failed),
+        len(result.discovery.failed_sources), new_alert_count,
     )
 
     return new_alert_count

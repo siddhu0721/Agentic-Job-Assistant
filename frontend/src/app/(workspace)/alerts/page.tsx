@@ -83,7 +83,7 @@ export default function AlertsPage() {
         <p role="alert">{error}</p>
 
       ) : !alerts?.length ? (
-        <p>You're all caught up!</p>
+        <p>You&apos;re all caught up!</p>
 
       ) : (
         <div className="space-y-4">

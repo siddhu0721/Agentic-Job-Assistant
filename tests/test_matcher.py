@@ -49,3 +49,11 @@ def test_branch_ineligible():
     result = match_candidate(candidate, job)
 
     assert result.eligibility_status == "Does not meet requirements"
+
+
+def test_related_degree_language_preserves_uncertainty():
+    candidate = CandidateProfile(education=[Education(branch="Civil Engineering")])
+    result = match_candidate(
+        candidate, JobDescription(eligible_branches=["Computer Science or related discipline"])
+    )
+    assert result.eligibility_status == "Needs review"

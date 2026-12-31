@@ -1,5 +1,8 @@
 from uuid import UUID
-from threading import Lock
+from contextlib import closing, contextmanager
+from functools import partial
+from sqlite3 import Error as SQLiteError
+from time import perf_counter
 
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -25,18 +28,33 @@ from thread_store import (
     ThreadNotFoundError
 )
 
-from graph_agent import open_thread_execution
+from agent_context import AgentContext
+from graph_agent import (
+    ThreadConflictError, build_graph, make_config, open_thread_execution,
+    resume_approval, run_turn,
+)
+from user_data_store import get_user_profile, get_user_preferences
+from tools import create_tools
+from observability import (
+    Operation,
+    OperationKind,
+    Stage,
+    sample,
+)
 
 def resolve_chat_thread(
     user_id: str,
-    thread_id: str | None
+    thread_id: str | None,
+    *,
+    db_path=None
 ) -> str:
 
     try:
 
         return resolve_thread(
             user_id=user_id,
-            thread_id=thread_id
+            thread_id=thread_id,
+            db_path=db_path
         )
 
     except ThreadNotFoundError as error:
@@ -84,6 +102,7 @@ def serialize_messages(messages) -> list[ChatMessage]:
         elif (
             isinstance(message, AIMessage)
             and not message.tool_calls
+            and not message.invalid_tool_calls
         ):
             role = "assistant"
 
@@ -165,243 +184,227 @@ def validate_approval(
         )
 
 class AgentService:
+    def __init__(self, model_factory=None, *, auth_db_path=None):
+        self.model_factory = model_factory
+        self.auth_db_path = auth_db_path
 
-    def __init__(self, graph_factory=None):
+    def _build_graph(self, storage, checkpointer, *, context=None):
+        from llm import get_model
 
-        self._lock = Lock()
-
-    def _get_snapshot(self, execution):
-
-        return execution.graph.get_state(
-            execution.config
+        tools = create_tools(
+            db_path=storage.applications_db,
+            profile_loader=(lambda: context.profile) if context is not None else lambda: get_user_profile(
+                storage.user_id, db_path=self.auth_db_path
+            ),
+            preferences_loader=(lambda: context.preferences) if context is not None else lambda: get_user_preferences(
+                storage.user_id, db_path=self.auth_db_path
+            ),
+            storage=storage,
         )
+        model = (self.model_factory or get_model)()
+        return build_graph(model.bind_tools(tools), tools, checkpointer=checkpointer)
 
-    def _build_response(
-        self,
-        snapshot,
-        thread_id: str
-    ) -> ChatResponse:
+    @contextmanager
+    def _open(self, storage, thread_id, *, lock_timeout=0, context=None):
+        try:
+            with open_thread_execution(
+                storage, thread_id, partial(self._build_graph, context=context), lock_timeout=lock_timeout
+            ) as graph:
+                yield graph
+        except ThreadConflictError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
 
-        messages = serialize_messages(
-            snapshot.values.get("messages", [])
-        )
+    def _load_context(self, storage):
+        started = perf_counter()
+        try:
+            context = AgentContext.load(storage.user_id, db_path=self.auth_db_path)
+        except (SQLiteError, ValidationError) as error:
+            sample("profile_context", "failed", started=started)
+            raise HTTPException(status_code=503, detail="The saved profile could not be loaded.") from error
+        sample("profile_context", "completed", started=started,
+               profile_status=context.prompt_context()["profile_status"])
+        return context
 
+    def _build_response(self, snapshot, thread_id):
+        messages = serialize_messages(snapshot.values.get("messages", []))
         approval = extract_approval(snapshot)
-
         if approval is not None:
-
             status = "awaiting_approval"
-
         elif snapshot.next or snapshot.interrupts:
-
             status = "incomplete"
-
         else:
-
             status = "ready"
 
         return ChatResponse(
             thread_id=UUID(thread_id),
             status=status,
             messages=messages,
-            approval=approval
+            approval=approval,
         )
 
     def chat(
         self,
         request: ChatRequest,
         *,
-        current_user,
-        emit=None
+        storage,
+        emit=None,
+        operation: Operation | None = None
     ) -> ChatResponse:
 
-        from graph_agent import run_turn
+        if operation is None:
+            operation = Operation(OperationKind.CHAT)
+            operation.mark(Stage.ACCEPTED)
+        with operation.execution():
+            return self._chat(request, storage=storage, emit=emit, operation=operation)
 
-        user_id = str(current_user.id)
-
+    def _chat(self, request, *, storage, emit, operation):
         thread_id = resolve_chat_thread(
-            user_id=user_id,
-            thread_id=(
-                str(request.thread_id)
-                if request.thread_id is not None
-                else None
+            storage.user_id,
+            str(request.thread_id) if request.thread_id is not None else None,
+            db_path=self.auth_db_path,
+        )
+
+        context = self._load_context(storage)
+        with self._open(storage, thread_id, context=context) as graph:
+
+            snapshot = graph.get_state(make_config(thread_id))
+
+            if snapshot.next or snapshot.interrupts:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Previous execution is not complete"
+                )
+
+            self._execute(
+                run_turn,
+                graph,
+                request.message,
+                thread_id,
+                thread_id=thread_id,
+                context=context,
+                emit=emit,
+                operation=operation,
             )
-        )
 
-        with self._lock:
+            # Retrieve authoritative persisted state
+            snapshot = graph.get_state(make_config(thread_id))
+            return self._finish_response(snapshot, thread_id, operation)
 
-            with open_thread_execution(
-                user_id=user_id,
-                thread_id=thread_id
-            ) as execution:
-
-                snapshot = self._get_snapshot(execution)
-
-                if snapshot.interrupts or snapshot.next:
-
-                    raise HTTPException(
-                        status_code=409,
-                        detail="Previous execution is not complete"
-                    )
-
-                if emit is not None:
-
-                    emit(
-                        "started",
-                        {"thread_id": thread_id}
-                    )
-
-                self._execute(
-                    run_turn,
-                    query=request.message,
-                    thread_id=thread_id,
-                    execution=execution,
-                    emit=emit
-                )
-
-                snapshot = self._get_snapshot(
-                    execution,
-                    thread_id
-                )
-
-                return self._build_response(
-                    snapshot,
-                    thread_id
-                )
-
-    def history(
-        self,
-        thread_id: UUID,
-        *,
-        current_user
-    ) -> ChatResponse:
-
-        user_id = str(current_user.id)
-
+    def history(self, thread_id: UUID, *, storage) -> ChatResponse:
         thread_id = resolve_chat_thread(
-            user_id=user_id,
-            thread_id=str(thread_id)
+            storage.user_id, str(thread_id), db_path=self.auth_db_path,
         )
-
-        with self._lock:
-
-            with open_thread_execution(
-                user_id=user_id,
-                thread_id=thread_id
-            ) as execution:
-
-                snapshot = self._get_snapshot(execution)
-
-                if snapshot.created_at is None:
-
-                    raise HTTPException(
-                        status_code=404,
-                        detail="Chat history not found"
-                    )
-
-                return self._build_response(
-                    snapshot,
-                    thread_id
-                )
+        # Concurrent read requests during browser hydration can contend briefly.
+        with self._open(storage, thread_id, lock_timeout=0.5) as graph:
+            snapshot = graph.get_state(make_config(thread_id))
+            if not snapshot.values:
+                raise HTTPException(status_code=404, detail="Chat history not found")
+            return self._build_response(snapshot, thread_id)
 
     def approve(
-        self,
-        thread_id: UUID,
-        request: ApprovalRequest,
-        *,
-        current_user,
-        emit=None
+        self, thread_id: UUID, request: ApprovalRequest, *, storage, emit=None,
+        operation: Operation | None = None,
     ) -> ChatResponse:
+        if operation is None:
+            operation = Operation(OperationKind.APPROVAL)
+            operation.mark(Stage.ACCEPTED)
+        with operation.execution():
+            return self._approve(thread_id, request, storage=storage, emit=emit, operation=operation)
 
-        from graph_agent import resume_approval
-
-        user_id = str(current_user.id)
-
+    def _approve(self, thread_id, request, *, storage, emit, operation):
         thread_id = resolve_chat_thread(
-            user_id=user_id,
-            thread_id=str(thread_id)
+            storage.user_id, str(thread_id), db_path=self.auth_db_path,
         )
 
-        with self._lock:
+        context = self._load_context(storage)
+        with self._open(storage, thread_id, context=context) as graph:
+            snapshot = graph.get_state(make_config(thread_id))
+            pending = extract_approval(snapshot)
+            if pending is None:
+                raise HTTPException(status_code=409, detail="No pending approval")
 
-            with open_thread_execution(
-                user_id=user_id,
-                thread_id=thread_id
-            ) as execution:
+            validate_approval(pending, request)
+            self._execute(
+                resume_approval, graph, thread_id, request.decisions,
+                thread_id=thread_id, context=context, emit=emit,
+                interrupt_id=pending.interrupt_id, operation=operation,
+            )
+            snapshot = graph.get_state(make_config(thread_id))
+            return self._finish_response(snapshot, thread_id, operation)
 
-                snapshot = self._get_snapshot(execution)
-
-                pending = extract_approval(snapshot)
-
-                if pending is None:
-
-                    raise HTTPException(
-                        status_code=409,
-                        detail="No pending approval"
-                    )
-
-                validate_approval(
-                    pending,
-                    request
-                )
-
-                if emit is not None:
-
-                    emit(
-                        "started",
-                        {"thread_id": thread_id}
-                    )
-
-                self._execute(
-                    resume_approval,
-                    thread_id=thread_id,
-                    decisions=request.decisions,
-                    execution=execution,
-                    emit=emit
-                )
-
-                snapshot = self._get_snapshot(execution)
-
-                return self._build_response(
-                    snapshot,
-                    thread_id
-                )
+    def _finish_response(self, snapshot, thread_id, operation):
+        started = perf_counter()
+        response = self._build_response(snapshot, thread_id)
+        outcome = {"ready": "completed", "awaiting_approval": "awaiting_approval"}.get(response.status, "incomplete")
+        operation.record("state_preparation", outcome, started=started)
+        operation.mark(Stage.FINAL_STATE_READY)
+        operation.finish(outcome)
+        return response
 
     def _execute(
         self,
         handler,
-        *,
+        *args,
+        thread_id,
+        context,
         emit=None,
+        operation: Operation | None = None,
         **kwargs
     ):
 
+        if operation is not None:
+
+            if emit is None:
+                operation.mark(Stage.WORKER_STARTED)
+
+            kwargs["operation"] = operation
+
+        # Non-streaming execution
         if emit is None:
 
-            return handler(
-                **kwargs,
-                stream=False
+            if operation is not None:
+                operation.mark(Stage.GRAPH_STARTED)
+
+            result = handler(
+                *args,
+                context=context,
+                **kwargs
             )
 
-        for part in handler(
-            **kwargs,
-            stream=True
-        ):
+            if operation is not None:
+                operation.mark(Stage.GRAPH_RETURNED)
 
-            if part["type"] != "custom":
-                continue
+            return result
 
-            try:
+        # Streaming execution
+        if operation is not None:
+            operation.mark(Stage.GRAPH_STARTED)
 
-                event = ProgressEvent.model_validate(
-                    part["data"]
+        parts = handler(
+            *args,
+            context=context,
+            stream=True,
+            **kwargs
+        )
+
+        emit("started", {"thread_id": thread_id})
+
+        with closing(parts):
+            for part in parts:
+
+                if part["type"] != "custom":
+                    continue
+
+                try:
+                    event = ProgressEvent.model_validate(part["data"])
+
+                except ValidationError:
+                    continue
+
+                emit(
+                    "progress",
+                    event.model_dump(exclude_none=True)
                 )
 
-            except ValidationError:
-                continue
-
-            emit(
-                "progress",
-                event.model_dump(
-                    exclude_none=True
-                )
-            )
+        if operation is not None:
+            operation.mark(Stage.GRAPH_RETURNED)

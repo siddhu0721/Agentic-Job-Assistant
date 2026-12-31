@@ -115,7 +115,7 @@ class JobInventory:
         fingerprint = job_fingerprint(job)
 
         existing = conn.execute("""
-            SELECT content_hash, status
+            SELECT content_hash, status, last_seen_at
             FROM job_inventory
 
             WHERE source = ?
@@ -129,7 +129,9 @@ class JobInventory:
 
         else:
 
-            old_hash, old_status = existing
+            old_hash, old_status, last_seen_at = existing
+            if job.verified_at and job.verified_at < datetime.fromisoformat(last_seen_at):
+                return
 
             if old_hash != fingerprint:
                 report.changed_jobs.append(job)
@@ -195,7 +197,9 @@ class JobInventory:
         complete_source_ids: list[str],
         unavailable_keys: list[
             tuple[str, str, str]
-        ] | None = None
+        ] | None = None,
+        *,
+        verification_started_at: datetime | None = None,
     ) -> InventoryReport:
 
         report = InventoryReport()
@@ -246,7 +250,8 @@ class JobInventory:
                     AND board_token = ?
                     AND source_job_id = ?
                     AND status != 'unavailable'
-                """, key)
+                    AND last_seen_at <= ?
+                """, (*key, verification_started_at.isoformat() if verification_started_at else now))
 
                 report.marked_unavailable_count += cursor.rowcount
 

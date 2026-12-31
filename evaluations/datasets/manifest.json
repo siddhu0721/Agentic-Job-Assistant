@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "dataset_version": "1.4.0",
+  "annotation_status": "provisional",
+  "total_cases": 49,
+  "category_counts": {
+    "tool_selection": 15,
+    "eligibility": 7,
+    "ranking": 8,
+    "human_in_the_loop": 5,
+    "groundedness": 4,
+    "workflow": 10
+  },
+  "split_counts": {
+    "development": 43,
+    "holdout": 6
+  },
+  "category_split_counts": {
+    "tool_selection": {
+      "development": 14,
+      "holdout": 1
+    },
+    "eligibility": {
+      "development": 6,
+      "holdout": 1
+    },
+    "ranking": {
+      "development": 7,
+      "holdout": 1
+    },
+    "human_in_the_loop": {
+      "development": 3,
+      "holdout": 2
+    },
+    "groundedness": {
+      "development": 3,
+      "holdout": 1
+    },
+    "workflow": {
+      "development": 10,
+      "holdout": 0
+    }
+  }
+}

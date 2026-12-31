@@ -2,7 +2,6 @@ import hashlib
 import secrets
 import sqlite3
 import time
-import os
 
 from contextlib import contextmanager
 from pathlib import Path
@@ -11,18 +10,7 @@ from uuid import uuid4
 from pwdlib import PasswordHash
 
 from schemas import UserPublic
-
-
-DB_PATH = Path(
-    os.getenv(
-        "AUTH_DB_PATH",
-        str(
-            Path(__file__).resolve().parent
-            / "data"
-            / "auth.sqlite3"
-        )
-    )
-)
+from settings import AUTH_DB_PATH as DB_PATH
 
 SESSION_TTL = 24 * 60 * 60  # 24 hours
 
@@ -32,9 +20,9 @@ _dummy_hash: str | None = None
 
 
 @contextmanager
-def connect():
+def connect(db_path=None):
 
-    conn = sqlite3.connect(DB_PATH, timeout=5)
+    conn = sqlite3.connect(db_path or DB_PATH, timeout=5)
 
     conn.row_factory = sqlite3.Row
 
@@ -48,13 +36,13 @@ def connect():
         conn.close()
 
 
-def init_auth_store():
+def init_auth_store(db_path=None):
 
     global _dummy_hash
 
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    Path(db_path or DB_PATH).parent.mkdir(parents=True, exist_ok=True)
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         conn.executescript("""
             CREATE TABLE IF NOT EXISTS users (
@@ -90,7 +78,9 @@ class DuplicateEmailError(Exception):
 
 def create_user(
     email: str,
-    password: str
+    password: str,
+    *,
+    db_path=None
 ) -> UserPublic:
 
     normalized_email = email.strip().casefold()
@@ -101,7 +91,7 @@ def create_user(
 
     try:
 
-        with connect() as conn:
+        with connect(db_path) as conn:
 
             conn.execute(
                 """
@@ -132,12 +122,14 @@ def create_user(
 
 def authenticate_user(
     email: str,
-    password: str
+    password: str,
+    *,
+    db_path=None
 ) -> UserPublic | None:
 
     normalized_email = email.strip().casefold()
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         row = conn.execute(
             """
@@ -181,7 +173,9 @@ def hash_token(token: str) -> str:
 
 def create_session(
     user_id: str,
-    previous_token: str | None = None
+    previous_token: str | None = None,
+    *,
+    db_path=None
 ) -> str:
 
     token = secrets.token_urlsafe(32)
@@ -192,7 +186,7 @@ def create_session(
 
     expires_at = now + SESSION_TTL
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         conn.execute(
             "DELETE FROM sessions WHERE expires_at <= ?",
@@ -221,10 +215,12 @@ def create_session(
     return token
 
 def get_session_user(
-    token: str
+    token: str,
+    *,
+    db_path=None
 ) -> UserPublic | None:
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         row = conn.execute(
             """
@@ -252,9 +248,9 @@ def get_session_user(
         email=row["email"]
     )
 
-def delete_session(token: str) -> None:
+def delete_session(token: str, *, db_path=None) -> None:
 
-    with connect() as conn:
+    with connect(db_path) as conn:
 
         conn.execute(
             """
@@ -263,3 +259,21 @@ def delete_session(token: str) -> None:
             """,
             (hash_token(token),)
         )
+
+def list_user_ids(*, db_path=None) -> list[str]:
+    with connect(db_path) as conn:
+        rows = conn.execute(
+            "SELECT id FROM users"
+        ).fetchall()
+
+    return [row["id"] for row in rows]
+
+
+def user_exists(user_id: str, *, db_path=None) -> bool:
+    with connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT 1 FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+
+    return row is not None

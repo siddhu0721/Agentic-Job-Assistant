@@ -1,20 +1,27 @@
 import os
 import re
+from time import perf_counter
 
 from urllib.parse import urlsplit
 from tavily import TavilyClient
 
 from schemas import WebJobLead
 from dotenv import load_dotenv
+from observability import sample
 
 load_dotenv()
 
 
 def parse_ats_url(url: str):
 
-    parsed = urlsplit(url)
+    try:
+        parsed = urlsplit(url)
+        if parsed.port not in {None, 443}:
+            return None
+    except ValueError:
+        return None
 
-    if parsed.scheme != "https":
+    if parsed.scheme != "https" or parsed.username is not None or parsed.password is not None:
         return None
 
     host = parsed.hostname
@@ -34,7 +41,7 @@ def parse_ats_url(url: str):
             return (
                 "greenhouse",
                 match.group(1),
-                match.group(2)
+                match.group(2).lower()
             )
 
     elif host == "jobs.lever.co":
@@ -78,9 +85,10 @@ def search_web_leads(
 
     if client is None:
 
-        client = TavilyClient(
-            api_key=os.environ["TAVILY_API_KEY"]
-        )
+        api_key = os.getenv("TAVILY_API_KEY")
+        if not api_key:
+            raise ValueError("Web search is not configured")
+        client = TavilyClient(api_key=api_key)
 
     params = {
         "query": query,
@@ -93,12 +101,19 @@ def search_web_leads(
     if ats_only:
         params["include_domains"] = ATS_DOMAINS
 
-    response = client.search(**params)
+    started = perf_counter()
+    try:
+        response = client.search(**params)
+        results = response["results"]
+    except Exception:
+        sample("provider", "failed", started=started, category="tavily")
+        raise
+    sample("provider", "completed" if results else "empty", started=started, category="tavily")
 
     leads = []
     seen = set()
 
-    for result in response["results"]:
+    for result in results:
 
         url = result["url"]
 

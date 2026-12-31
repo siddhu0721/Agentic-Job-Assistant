@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register */
+        post: operations["register_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profile": {
         parameters: {
             query?: never;
@@ -52,6 +120,42 @@ export interface paths {
         /** Upload Resume */
         post: operations["upload_resume_profile_parse_resume_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/watches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Watches */
+        get: operations["list_watches_watches_get"];
+        put?: never;
+        /** Create Watch */
+        post: operations["create_watch_watches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/watches/{watch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Watch */
+        put: operations["update_watch_watches__watch_id__put"];
+        post?: never;
+        /** Delete Watch */
+        delete: operations["delete_watch_watches__watch_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -121,8 +225,25 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Mark Alert Read */
-        patch: operations["mark_alert_read_alerts__alert_id__read_patch"];
+        /** Mark Alert As Read */
+        patch: operations["mark_alert_as_read_alerts__alert_id__read_patch"];
+        trace?: never;
+    };
+    "/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Jobs */
+        get: operations["get_jobs_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/jobs/search": {
@@ -136,23 +257,6 @@ export interface paths {
         put?: never;
         /** Execute Search */
         post: operations["execute_search_jobs_search_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/jobs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Jobs */
-        get: operations["list_jobs_jobs_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -183,8 +287,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Chat History */
-        get: operations["chat_history_chat__thread_id__history_get"];
+        /** Get History */
+        get: operations["get_history_chat__thread_id__history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -210,23 +314,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/chat/{thread_id}/approve/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approve Stream */
-        post: operations["approve_stream_chat__thread_id__approve_stream_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/chat/{thread_id}/approve": {
         parameters: {
             query?: never;
@@ -238,6 +325,23 @@ export interface paths {
         put?: never;
         /** Approve Chat */
         post: operations["approve_chat_chat__thread_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/{thread_id}/approve/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Stream */
+        post: operations["approve_stream_chat__thread_id__approve_stream_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -311,6 +415,19 @@ export interface components {
             decisions: {
                 [key: string]: boolean;
             };
+        };
+        /** AuthCredentials */
+        AuthCredentials: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
         };
         /** Body_upload_resume_profile_parse_resume_post */
         Body_upload_resume_profile_parse_resume_post: {
@@ -611,9 +728,44 @@ export interface components {
             /** Preferred Location */
             preferred_location: boolean;
         };
+        /** ScheduledWatch */
+        ScheduledWatch: {
+            criteria: components["schemas"]["JobSearchCriteria"];
+            /** Employment Types */
+            employment_types?: ("Full-time" | "Internship" | "Part-time" | "Contract")[];
+            /** Work Modes */
+            work_modes?: ("Remote" | "Onsite" | "Hybrid")[];
+            /**
+             * Min Relevance
+             * @default 60
+             */
+            min_relevance: number;
+            /**
+             * Include Needs Review
+             * @default true
+             */
+            include_needs_review: boolean;
+            /**
+             * Interval Minutes
+             * @default 60
+             */
+            interval_minutes: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /** Watch Id */
+            watch_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at?: string;
+        };
         /** SearchRequest */
         SearchRequest: {
-            criteria: components["schemas"]["JobSearchCriteria"];
+            criteria?: components["schemas"]["JobSearchCriteria"] | null;
             /**
              * Max Results
              * @default 10
@@ -628,14 +780,20 @@ export interface components {
             discovered_count: number;
             /** Analyzed Count */
             analyzed_count: number;
+            /** Filtered Count */
+            filtered_count: number;
             /** Failed Sources */
             failed_sources: string[];
             /** Failed Analysis Count */
             failed_analysis_count: number;
+            /** Skipped Count */
+            skipped_count: number;
             /** Deferred Count */
             deferred_count: number;
             /** Cache Hits */
             cache_hits: number;
+            /** Fresh Extractions */
+            fresh_extractions: number;
             /** Jobs */
             jobs: components["schemas"]["RankedJob"][];
         };
@@ -647,6 +805,16 @@ export interface components {
             related_skill: string;
             /** Similarity */
             similarity: number;
+        };
+        /** UserPublic */
+        UserPublic: {
+            /** Id */
+            id: string;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -660,6 +828,34 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WatchSettings */
+        WatchSettings: {
+            criteria: components["schemas"]["JobSearchCriteria"];
+            /** Employment Types */
+            employment_types?: ("Full-time" | "Internship" | "Part-time" | "Contract")[];
+            /** Work Modes */
+            work_modes?: ("Remote" | "Onsite" | "Hybrid")[];
+            /**
+             * Min Relevance
+             * @default 60
+             */
+            min_relevance: number;
+            /**
+             * Include Needs Review
+             * @default true
+             */
+            include_needs_review: boolean;
+            /**
+             * Interval Minutes
+             * @default 60
+             */
+            interval_minutes: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
         };
         /** WorkExperience */
         WorkExperience: {
@@ -683,6 +879,110 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    register_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthCredentials"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuthCredentials"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPublic"];
+                };
+            };
+        };
+    };
+    logout_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_profile_profile_get: {
         parameters: {
             query?: never;
@@ -822,6 +1122,123 @@ export interface operations {
             };
         };
     };
+    list_watches_watches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledWatch"][];
+                };
+            };
+        };
+    };
+    create_watch_watches_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledWatch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_watch_watches__watch_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchSettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduledWatch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_watch_watches__watch_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -882,7 +1299,7 @@ export interface operations {
             };
         };
     };
-    mark_alert_read_alerts__alert_id__read_patch: {
+    mark_alert_as_read_alerts__alert_id__read_patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -899,6 +1316,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_jobs_jobs_get: {
+        parameters: {
+            query?: {
+                status?: ("observed" | "missing" | "unavailable") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryRecord"][];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -931,37 +1379,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_jobs_jobs_get: {
-        parameters: {
-            query?: {
-                status?: ("observed" | "missing" | "unavailable") | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InventoryRecord"][];
                 };
             };
             /** @description Validation Error */
@@ -1008,7 +1425,7 @@ export interface operations {
             };
         };
     };
-    chat_history_chat__thread_id__history_get: {
+    get_history_chat__thread_id__history_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1058,42 +1475,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_stream_chat__thread_id__approve_stream_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApprovalRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
+                    "text/event-stream": string;
                 };
             };
             /** @description Validation Error */
@@ -1129,6 +1511,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_stream_chat__thread_id__approve_stream_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApprovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
             /** @description Validation Error */

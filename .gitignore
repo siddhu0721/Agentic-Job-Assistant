@@ -5,6 +5,8 @@ venv/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
 # Python cache
 __pycache__/
@@ -13,6 +15,17 @@ __pycache__/
 *.pdf
 
 data/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
 
 .pytest_tmp/
 .pytest_cache/
+evaluations/results/
+.ops-telemetry/
+
+
+AUDIT_REPORT.md
+PROJECT_HANDOFF.md
+VERSION_10_REPORT.md
