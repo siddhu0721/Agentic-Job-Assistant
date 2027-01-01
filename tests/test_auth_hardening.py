@@ -13,7 +13,7 @@ import auth_store
 from api.main import create_app
 from auth_rate_limit import AuthRateLimiter, Bucket, RateLimitCapacityError
 from ops_monitoring.metrics import aggregate, read_events
-from settings import FRONTEND_ORIGIN, AuthSettings
+from settings import FRONTEND_ORIGIN, TRACE_SWITCHES, AuthSettings
 
 
 SECRET = bytes.fromhex("a3" * 32)
@@ -284,9 +284,20 @@ def test_production_rejects_unsafe_configuration(key, value):
         AuthSettings.from_env({**PRODUCTION, key: value})
 
 
-def test_production_keeps_secure_cookie_and_exact_origin_and_hides_docs(tmp_path, monkeypatch):
+@pytest.fixture
+def production_environment(monkeypatch):
     for key, value in {**PRODUCTION, "API_DOCS_ENABLED": "false"}.items():
         monkeypatch.setenv(key, value)
+
+
+@pytest.mark.parametrize("switch", TRACE_SWITCHES)
+def test_production_app_rejects_each_external_tracing_switch(tmp_path, production_environment, monkeypatch, switch):
+    monkeypatch.setenv(switch, "true")
+    with pytest.raises(ValueError, match="Production requires external tracing to be disabled"):
+        create_app(tmp_path)
+
+
+def test_production_keeps_secure_cookie_and_exact_origin_and_hides_docs(tmp_path, production_environment):
     app = create_app(tmp_path)
     with client_for(app, origin=PRODUCTION["FRONTEND_ORIGIN"]) as client:
         assert client.get("/health").status_code == 200

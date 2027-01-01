@@ -1,14 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from api.main import create_app
-from settings import FRONTEND_ORIGIN
-
-
-@pytest.fixture(autouse=True)
-def synthetic_rate_limit_secret(monkeypatch):
-    monkeypatch.setenv("AUTH_RATE_LIMIT_SECRET", "ad" * 32)
-
 
 def sign_in(client, email, *, register=True):
     credentials = {"email": email, "password": "synthetic-password-123"}
@@ -22,6 +14,9 @@ def sign_in(client, email, *, register=True):
 
 @pytest.fixture
 def api_client(tmp_path):
+    from api.main import create_app
+    from settings import FRONTEND_ORIGIN
+
     app = create_app(data_dir=tmp_path)
     with TestClient(app, base_url="https://testserver", headers={"Origin": FRONTEND_ORIGIN}) as client:
         sign_in(client, "candidate@example.com")
