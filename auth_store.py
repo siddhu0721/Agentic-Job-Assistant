@@ -1,4 +1,5 @@
 import hashlib
+import re
 import secrets
 import sqlite3
 import time
@@ -8,11 +9,13 @@ from pathlib import Path
 from uuid import uuid4
 
 from pwdlib import PasswordHash
+from pwdlib.exceptions import HashVerificationError, UnknownHashError
 
 from schemas import UserPublic
 from settings import AUTH_DB_PATH as DB_PATH
 
 SESSION_TTL = 24 * 60 * 60  # 24 hours
+TOKEN_FORMAT = re.compile(r"[A-Za-z0-9_-]{43}")
 
 password_hasher = PasswordHash.recommended()
 
@@ -76,6 +79,10 @@ class DuplicateEmailError(Exception):
     pass
 
 
+def normalize_email(email: str) -> str:
+    return email.strip().casefold()
+
+
 def create_user(
     email: str,
     password: str,
@@ -83,7 +90,7 @@ def create_user(
     db_path=None
 ) -> UserPublic:
 
-    normalized_email = email.strip().casefold()
+    normalized_email = normalize_email(email)
 
     user_id = str(uuid4())
 
@@ -127,7 +134,7 @@ def authenticate_user(
     db_path=None
 ) -> UserPublic | None:
 
-    normalized_email = email.strip().casefold()
+    normalized_email = normalize_email(email)
 
     with connect(db_path) as conn:
 
@@ -151,10 +158,13 @@ def authenticate_user(
             "Authentication store not initialized"
         )
 
-    valid = password_hasher.verify(
-        password,
-        stored_hash
-    )
+    try:
+        valid = password_hasher.verify(password, stored_hash)
+    except (HashVerificationError, UnknownHashError, ValueError):
+        # Preserve the same public failure for an unusable stored credential.
+        if _dummy_hash is not None and stored_hash != _dummy_hash:
+            password_hasher.verify(password, _dummy_hash)
+        return None
 
     if row is None or not valid:
         return None
@@ -193,7 +203,7 @@ def create_session(
             (now,)
         )
 
-        if previous_token:
+        if previous_token and TOKEN_FORMAT.fullmatch(previous_token):
 
             conn.execute(
                 "DELETE FROM sessions WHERE token_hash = ?",
@@ -219,6 +229,9 @@ def get_session_user(
     *,
     db_path=None
 ) -> UserPublic | None:
+
+    if not TOKEN_FORMAT.fullmatch(token):
+        return None
 
     with connect(db_path) as conn:
 
@@ -249,6 +262,9 @@ def get_session_user(
     )
 
 def delete_session(token: str, *, db_path=None) -> None:
+
+    if not TOKEN_FORMAT.fullmatch(token):
+        return
 
     with connect(db_path) as conn:
 

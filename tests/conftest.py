@@ -5,6 +5,11 @@ from api.main import create_app
 from settings import FRONTEND_ORIGIN
 
 
+@pytest.fixture(autouse=True)
+def synthetic_rate_limit_secret(monkeypatch):
+    monkeypatch.setenv("AUTH_RATE_LIMIT_SECRET", "ad" * 32)
+
+
 def sign_in(client, email, *, register=True):
     credentials = {"email": email, "password": "synthetic-password-123"}
     if register:

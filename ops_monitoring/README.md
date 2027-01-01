@@ -39,6 +39,12 @@ discovery. Search events include retrieved, verified, unresolved lead,
 eligibility, and recommendation counts. These events contain no profile
 fields, résumé text, or search query.
 
+Use `python -m ops_monitoring.report --window 1h --operation auth` for
+authentication event counts. These counts include successful and failed logins,
+throttled logins and registrations, session validation failures, logout, and
+limiter failures. They carry no account or source identifiers and are excluded
+from the terminal-operation completion and latency denominators.
+
 ## Windows and denominators
 
 The window is UTC and half-open `[start, end)`. Starts and terminal outcomes

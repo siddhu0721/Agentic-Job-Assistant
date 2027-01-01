@@ -30,7 +30,7 @@ The default cookie setting requires HTTPS.
 Start these from the repository root in separate terminals.
 
 ```powershell
-.\myenv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+.\myenv\Scripts\python.exe -m api.server
 npm --prefix frontend run dev -- --hostname 127.0.0.1 --port 3000
 .\myenv\Scripts\python.exe -m scheduler_worker
 ```
@@ -39,6 +39,10 @@ Open [the frontend](http://127.0.0.1:3000/) and register, then upload a text-bas
 or edit the profile JSON. Résumé extraction sends the extracted text to Gemini and
 returns a draft. Save the draft explicitly to use it for searches. The [API reference](http://127.0.0.1:8000/docs)
 lists routes and payloads.
+
+The API launcher preserves the socket peer for authentication rate limiting.
+See [Authentication and deployment settings](AUTHENTICATION.md) for local
+credentials, production startup checks, proxy trust, and shared SQLite limits.
 
 ## Search, chat, and watches
 

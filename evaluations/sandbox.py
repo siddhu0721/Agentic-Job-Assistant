@@ -32,6 +32,12 @@ def worker_environment(mode="scripted"):
     ):
         env[name] = ""
     env["NO_PROXY"] = "*"
+    env.update(
+        APP_ENV="development", AUTH_RATE_LIMIT_SECRET="ab" * 32,
+        AUTH_COOKIE_SECURE="true", API_DOCS_ENABLED="true", AUTH_TRUSTED_PROXY_IPS="",
+        AUTH_LOGIN_ACCOUNT_LIMIT="10", AUTH_LOGIN_SOURCE_LIMIT="30", AUTH_LOGIN_WINDOW_SECONDS="900",
+        AUTH_REGISTER_SOURCE_LIMIT="5", AUTH_REGISTER_WINDOW_SECONDS="3600", AUTH_RATE_LIMIT_MAX_BUCKETS="50000",
+    )
     env["TAVILY_API_KEY"] = "synthetic-evaluation-key"
     env["PYTHONIOENCODING"] = "utf-8"
     if mode == "scripted":

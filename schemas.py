@@ -10,6 +10,15 @@ class AuthCredentials(BaseModel):
     password: SecretStr
 
 
+REGISTRATION_PASSWORD_MIN = 15
+AUTH_PASSWORD_MAX = 128
+
+
+class RegistrationCredentials(BaseModel):
+    email: EmailStr
+    password: SecretStr = Field(min_length=REGISTRATION_PASSWORD_MIN, max_length=AUTH_PASSWORD_MAX)
+
+
 class UserPublic(BaseModel):
     id: str
     email: EmailStr

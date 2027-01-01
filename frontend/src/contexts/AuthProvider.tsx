@@ -105,7 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!response.ok) throw await responseError(response, "Registration failed.");
       }
       const response = await apiFetch(API_URL + "/auth/login", options, false);
-      if (!response.ok) throw await responseError(response, "Sign-in failed.");
+      if (!response.ok) {
+        const error = await responseError(response, "Sign-in failed.");
+        if (register && error.status === 429) {
+          throw new ApiError(429, `Your account was created. ${error.message} Then use Sign in.`, error.retryAfterSeconds);
+        }
+        throw error;
+      }
       announceChange();
       if (!await refreshSession()) {
         throw new ApiError(401, "The session cookie was not accepted. Check the API origin and cookie settings.");

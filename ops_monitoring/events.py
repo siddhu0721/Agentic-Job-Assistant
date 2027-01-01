@@ -7,12 +7,13 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StrictInt, model_validator
 
 
-OperationName = Literal["chat", "approval", "search", "watch"]
+OperationName = Literal["chat", "approval", "search", "watch", "auth"]
 EventStage = Literal[
     "accepted", "worker_started", "graph_started", "graph_returned", "final_state_ready", "state_yielded",
     "stream_finalized", "discovery_started", "discovery_finished", "failed", "terminal", "model",
     "tool", "provider", "cache", "state_preparation", "client_disconnected", "sink_health",
     "profile_context", "discovery_route", "discovery_results", "tool_selection",
+    "auth_event",
 ]
 Outcome = Literal[
     "completed", "failed", "awaiting_approval", "incomplete", "rejected", "deferred", "skipped",
@@ -24,6 +25,10 @@ ToolName = Literal[
     "match_job", "search_job_opportunities", "search_web_job_leads", "unknown",
 ]
 TOOL_NAMES = set(ToolName.__args__)
+AuthEvent = Literal[
+    "login_succeeded", "login_failed", "login_throttled", "registration_throttled",
+    "session_validation_failed", "logout", "rate_limiter_unavailable",
+]
 
 
 class DiscoveryCounts(BaseModel):
@@ -59,6 +64,7 @@ class TelemetryEvent(BaseModel):
     search_path: Literal["personalized", "generic", "redirected", "blocked_missing_profile"] | None = None
     tool_name: ToolName | None = None
     discovery_counts: DiscoveryCounts | None = None
+    auth_event: AuthEvent | None = None
 
     @model_validator(mode="after")
     def check_event(self):
@@ -87,4 +93,9 @@ class TelemetryEvent(BaseModel):
             raise ValueError("tool label requires a tool event")
         if self.discovery_counts is not None and self.stage != "discovery_results":
             raise ValueError("discovery counts require a search result event")
+        if self.stage == "auth_event":
+            if self.operation != "auth" or self.auth_event is None:
+                raise ValueError("authentication events require an allowlisted event name")
+        elif self.auth_event is not None or self.operation == "auth":
+            raise ValueError("authentication fields require an authentication event")
         return self

@@ -14,20 +14,21 @@ from starlette.datastructures import Headers, MutableHeaders
 
 from alert_store import AlertStore
 from api.agent_service import AgentService
-from api.auth_routes import require_trusted_origin, router as auth_router
+from api.auth_routes import AUTH_ATTEMPT_PATHS, AUTH_BODY_LIMIT, require_trusted_origin, router as auth_router
 from api.dependencies import UserStorageDep
 from api.profile_routes import MAX_PDF_BYTES, router as profile_router
 from api.schemas import AlertItem, ApprovalRequest, ChatRequest, ChatResponse, SearchRequest, SearchResponse
 from api.streaming import create_stream_response
 from api.watch_routes import router as watch_router
 from auth_store import init_auth_store
+from auth_rate_limit import AuthRateLimiter
 from database import init_db, list_applications
 from discovery_pipeline import search_jobs
 from job_cache import JobCache
 from job_inventory import JobInventory
 from ranking import rank_analyzed_jobs
 from schemas import ApplicationRecord, InventoryRecord, JobSearchCriteria
-from settings import API_ORIGIN, AUTH_DB_PATH, COOKIE_SECURE, FRONTEND_ORIGIN, USER_DATA_ROOT
+from settings import AUTH_DB_PATH, USER_DATA_ROOT, AuthSettings
 from source_registry import get_job_sources
 from thread_store import init_thread_store
 from user_data_store import get_user_preferences, get_user_profile, init_user_data_store
@@ -65,7 +66,15 @@ class PrivateResponses:
                 headers.setdefault("X-Content-Type-Options", "nosniff")
             await send(message)
 
-        if scope["method"] == "POST" and scope["path"] == "/profile/parse-resume":
+        path = scope["path"]
+        root = scope.get("root_path", "").rstrip("/")
+        if root and path.startswith(root + "/"):
+            path = path[len(root):]
+
+        if scope["method"] == "POST" and path.rstrip("/") in AUTH_ATTEMPT_PATHS:
+            return await self._bounded_auth_body(scope, receive, send_private)
+
+        if scope["method"] == "POST" and path == "/profile/parse-resume":
             # Allow multipart framing in addition to the exact file limit in the route.
             limit = MAX_PDF_BYTES + 64 * 1024
             length = Headers(scope=scope).get("content-length")
@@ -87,16 +96,50 @@ class PrivateResponses:
 
         return await self.app(scope, receive, send_private)
 
+    async def _bounded_auth_body(self, scope, receive, send):
+        too_large = JSONResponse({"detail": "Authentication request is too large."}, status_code=413)
+        length = Headers(scope=scope).get("content-length")
+        if length and length.isascii() and length.isdecimal():
+            length = length.lstrip("0") or "0"
+            if len(length) > len(str(AUTH_BODY_LIMIT)) or int(length) > AUTH_BODY_LIMIT:
+                return await too_large(scope, receive, send)
+
+        body = bytearray()
+        more_body = True
+        while more_body:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            chunk = message.get("body", b"")
+            if len(body) + len(chunk) > AUTH_BODY_LIMIT:
+                return await too_large(scope, receive, send)
+            body.extend(chunk)
+            more_body = message.get("more_body", False)
+
+        async def replay():
+            nonlocal body
+            if body is None:
+                return await receive()
+            request = {"type": "http.request", "body": bytes(body), "more_body": False}
+            body = None
+            return request
+
+        return await self.app(scope, replay, send)
+
 
 def create_app(
     data_dir: str | Path | None = None,
     *,
     model_factory=None,
-    frontend_origin: str = FRONTEND_ORIGIN,
-    api_origin: str = API_ORIGIN,
-    cookie_secure: bool = COOKIE_SECURE,
+    frontend_origin: str | None = None,
+    api_origin: str | None = None,
+    cookie_secure: bool | None = None,
     telemetry_dir: str | Path | None = None,
+    uses_socket_peer: bool = False,
 ) -> FastAPI:
+    auth_settings = AuthSettings.from_env(
+        frontend_origin=frontend_origin, api_origin=api_origin, cookie_secure=cookie_secure,
+    )
     use_process_telemetry = data_dir is None
     if data_dir is None:
         auth_db_path = AUTH_DB_PATH
@@ -108,7 +151,12 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if auth_settings.trusted_proxy_ips and not uses_socket_peer:
+            raise RuntimeError("AUTH_TRUSTED_PROXY_IPS requires the python -m api.server launcher")
         init_auth_store(auth_db_path)
+        app.state.auth_rate_limiter = AuthRateLimiter(
+            auth_db_path, secret=auth_settings.rate_limit_secret, max_buckets=auth_settings.max_buckets,
+        )
         init_user_data_store(auth_db_path)
         init_thread_store(auth_db_path)
 
@@ -120,19 +168,26 @@ def create_app(
             app.state.agent_service = AgentService(model_factory, auth_db_path=auth_db_path)
             yield
 
-    app = FastAPI(title="Agentic Job Search API", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Agentic Job Search API", version="1.0.0", lifespan=lifespan,
+        docs_url="/docs" if auth_settings.docs_enabled else None,
+        redoc_url="/redoc" if auth_settings.docs_enabled else None,
+        openapi_url="/openapi.json" if auth_settings.docs_enabled else None,
+    )
     app.state.auth_db_path = auth_db_path
     app.state.user_data_root = user_data_root
-    app.state.cookie_secure = cookie_secure
-    app.state.trusted_origins = {frontend_origin, api_origin}
+    app.state.auth_settings = auth_settings
+    app.state.cookie_secure = auth_settings.cookie_secure
+    app.state.trusted_origins = {auth_settings.frontend_origin, auth_settings.api_origin}
 
     app.add_middleware(PrivateResponses)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[frontend_origin],
+        allow_origins=[auth_settings.frontend_origin],
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type", "Accept", "X-Expected-User"],
+        expose_headers=["Retry-After"],
     )
 
     app.include_router(auth_router)

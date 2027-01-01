@@ -146,6 +146,7 @@ def _samples(events):
             "invocations": len(models),
         }
     return {
+        "auth_events": dict(sorted(Counter(event.auth_event for event in events if event.auth_event).items())),
         "model_invocations": len(models), "model_failures": sum(event.outcome == "failed" for event in models),
         "tool_dispatches": len(tools), "tool_failures": sum(event.outcome == "failed" for event in tools),
         "provider_calls": len(providers), "provider_empty": sum(event.outcome == "empty" for event in providers),
@@ -189,6 +190,6 @@ def aggregate(events, *, since, until, operation=None, grace_seconds=300):
         "overall": {**_operations(all_retained, since, until, grace_seconds), **_samples(all_recent)},
         "by_operation": {
             kind: {**_operations(by_kind[kind], since, until, grace_seconds), **_samples(in_window[kind])}
-            for kind in ((operation,) if operation else ("chat", "approval", "search", "watch"))
+            for kind in ((operation,) if operation else ("chat", "approval", "search", "watch", "auth"))
         },
     }

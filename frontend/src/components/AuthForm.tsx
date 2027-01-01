@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthProvider";
+import { AUTH_PASSWORD_MAX, REGISTRATION_PASSWORD_MIN, passwordLengthError } from "@/lib/auth-validation";
 
 export default function AuthForm({ register = false }: { register?: boolean }) {
   const { status, signIn, refresh } = useAuth();
@@ -23,12 +24,18 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
       <form className="space-y-4" onSubmit={async (event) => {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
+        const password = String(values.get("password") ?? "");
+        const passwordError = passwordLengthError(password, register);
+        if (passwordError) {
+          setError(passwordError);
+          return;
+        }
         setBusy(true);
         setError("");
         try {
           await signIn({
             email: String(values.get("email")),
-            password: String(values.get("password")),
+            password,
           }, register);
         } catch (cause) {
           setError(cause instanceof Error ? cause.message : "Could not sign in.");
@@ -44,10 +51,10 @@ export default function AuthForm({ register = false }: { register?: boolean }) {
         <label className="block">
           Password
           <input className="mt-1 block w-full rounded border p-2"
-            name="password" type="password" required minLength={register ? 12 : 1}
-            maxLength={128} autoComplete={register ? "new-password" : "current-password"} />
+            name="password" type="password" required
+            autoComplete={register ? "new-password" : "current-password"} />
         </label>
-        {register && <p className="text-sm">Use 12 to 128 characters.</p>}
+        {register && <p className="text-sm">Use {REGISTRATION_PASSWORD_MIN} to {AUTH_PASSWORD_MAX} characters.</p>}
         {error && <p role="alert" className="text-red-600">{error}</p>}
         {status === "unavailable" && (
           <button type="button" className="underline" onClick={() => void refresh().catch(() => {})}>

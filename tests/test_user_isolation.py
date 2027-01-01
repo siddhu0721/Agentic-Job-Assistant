@@ -1,40 +1,14 @@
 import pytest
 
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import auth_store
-
-from api.auth_routes import (
-    router as auth_router,
-    FRONTEND_ORIGIN,
-)
-
-from api.profile_routes import router as profile_router
-
-from user_data_store import init_user_data_store
+from api.main import create_app
+from settings import FRONTEND_ORIGIN
 
 
 @pytest.fixture
-def isolated_app(tmp_path, monkeypatch):
-
-    monkeypatch.setattr(
-        auth_store,
-        "DB_PATH",
-        tmp_path / "test_auth.sqlite3"
-    )
-
-    auth_store.init_auth_store()
-
-    init_user_data_store()
-
-    app = FastAPI()
-
-    app.include_router(auth_router)
-
-    app.include_router(profile_router)
-
-    return app
+def isolated_app(tmp_path):
+    return create_app(data_dir=tmp_path)
 
 def create_authenticated_user(client, email):
 

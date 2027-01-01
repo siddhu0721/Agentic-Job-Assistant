@@ -97,6 +97,11 @@ def sample(stage, outcome, *, started=None, **fields):
         operation.record(stage, outcome, started=started, **fields)
 
 
+def record_auth_event(event):
+    if sink.enabled():
+        sink.emit(operation_id=str(uuid4()), operation="auth", stage="auth_event", auth_event=event)
+
+
 def invoke_model(invoke, value, *, category):
     started = perf_counter()
     try:

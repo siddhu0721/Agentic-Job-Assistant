@@ -117,6 +117,8 @@ def terminal_summary(report):
         f"Latency P95 {latency['p95'] if latency['samples'] else 'unavailable'} ms (n={latency['samples']}) | "
         f"read {report['parsing']['files']} files, {report['parsing']['malformed']} malformed records",
     ]
+    if scope["auth_events"]:
+        lines.append("Authentication | " + " | ".join(f"{kind}: {count}" for kind, count in scope["auth_events"].items()))
     for finding in report["threshold_findings"]:
         lines.append(f"  {finding['id']} [{finding['status']}]"
                      + (f" {finding['value']} (n={finding['samples']})" if "samples" in finding else ""))
@@ -127,7 +129,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, default=os.getenv("JOB_AGENT_TELEMETRY_DIR"))
     parser.add_argument("--window", default="1h")
-    parser.add_argument("--operation", choices=("chat", "approval", "search", "watch"))
+    parser.add_argument("--operation", choices=("chat", "approval", "search", "watch", "auth"))
     parser.add_argument("--thresholds", type=Path)
     parser.add_argument("--grace-seconds", type=int, default=300)
     parser.add_argument("--json", action="store_true")

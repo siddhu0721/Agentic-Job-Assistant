@@ -3,9 +3,14 @@ export const API_URL = (
 ).replace(/\/+$/, "");
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  status: number;
+  retryAfterSeconds?: number;
+
+  constructor(status: number, message: string, retryAfterSeconds?: number) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -55,6 +60,15 @@ export async function apiFetch(
 
 export async function responseError(response: Response, fallback: string) {
   const payload = await response.json().catch(() => null);
+  if (response.status === 429) {
+    const header = response.headers.get("Retry-After") ?? "";
+    const seconds = /^[0-9]+$/.test(header) ? Number(header) : NaN;
+    if (Number.isSafeInteger(seconds) && seconds > 0) {
+      const duration = seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} sec`;
+      return new ApiError(429, `Too many attempts. Try again in about ${duration}.`, seconds);
+    }
+    return new ApiError(429, "Too many attempts. Please wait before trying again.");
+  }
   return new ApiError(
     response.status, typeof payload?.detail === "string" ? payload.detail : fallback
   );
